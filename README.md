@@ -1,0 +1,91 @@
+# 十二生肖分类
+
+基于 PaddlePaddle 的十二生肖图像分类，支持 ResNet18、ResNet50 和 VGG16。
+
+## 目录结构
+
+```text
+zodiac-classifier/
+├── configs/              # 模型与训练配置
+├── datasets/signs_clean/
+│   ├── train/            # 训练集，各含 12 个类别目录
+│   ├── valid/            # 验证集
+│   └── test/             # 测试集
+├── zodiac/               # 数据加载、模型与指标计算
+├── tests/                # 单元测试
+├── outputs/              # 训练生成的权重、日志和评估结果
+├── prepare_data.py       # 数据检查与清洗
+├── train.py              # 模型训练
+├── evaluate.py           # 模型评估
+├── predict.py            # 单图预测
+└── requirements.txt      # 依赖列表
+```
+
+## 快速开始
+
+以下命令均在项目根目录执行。
+
+### 环境配置
+
+使用 UV 配置环境:
+
+```Shell
+uv venv --python 3.12
+# macOS
+source .venv/bin/activate
+# Windows
+.venv\Scripts\Activate.ps1
+uv pip install -r requirements.txt
+```
+
+默认使用 CPU。使用 GPU 时，按[飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick)安装对应 GPU 版本，并将训练配置的 `device` 改为 `gpu:0`。
+
+### 数据检查与清洗
+
+图片按 `datasets/signs_clean/{train,valid,test}/类别/图片` 存放，类别目录为：
+
+`ratt、ox、tiger、rabbit、dragon、snake、horse、goat、monkey、rooster、dog、pig`。
+
+```bash
+python -m prepare_data --check-duplicates
+```
+
+需要从新下载的原始数据重新清洗时，指定源目录和一个尚不存在的目标目录：
+
+```bash
+python -m prepare_data --clean --source "/path/to/raw_signs" --data-dir datasets/signs_clean_v2 --check-duplicates
+```
+
+清洗会排除坏图、完全重复图片和标签冲突图片，优先保留测试集、其次验证集中的重复样本；原始图片不修改，统计和清洗结果仅输出到终端，不生成 JSON 或 CSV 文件。默认使用现有的 `datasets/signs_clean`，训练配置中的 `data_dir` 可切换数据集。
+
+### 训练
+
+按需选择模型运行。首次加载预训练权重需要联网，每次实验应在配置中设置不同的 `output_dir`。
+
+```bash
+python -m train --config configs/resnet18.json
+python -m train --config configs/resnet50.json
+python -m train --config configs/vgg16.json
+```
+
+### 评估
+
+训练完成后，加载实验目录中的最佳权重进行评估：
+
+```bash
+# 测试集
+python -m evaluate --run-dir outputs/resnet50_baseline
+
+# 验证集
+python -m evaluate --run-dir outputs/resnet50_baseline --split valid
+```
+
+指标、混淆矩阵和逐图预测结果保存在实验目录的 `evaluation_test/` 或 `evaluation_valid/` 下。
+
+### 单图预测
+
+替换为实际图片路径，输出前三个生肖候选及分数：
+
+```bash
+python -m predict --run-dir outputs/resnet50_baseline --image "/path/to/example.jpg"
+```

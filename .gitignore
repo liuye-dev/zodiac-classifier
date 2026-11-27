@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+outputs/
+*.pdparams
+*.pdopt
+*.pdmodel
+*.pdiparams
+
+datasets/signs_clean/
