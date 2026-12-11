@@ -2,7 +2,7 @@
   "model": "resnet50",
   "pretrained": true,
   "data_dir": "datasets/signs_clean",
-  "output_dir": "outputs/resnet50_baseline",
+  "output_dir": "outputs/resnet50-baseline",
   "device": "cpu",
   "seed": 42,
   "image_size": 224,

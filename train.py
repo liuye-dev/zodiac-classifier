@@ -9,7 +9,7 @@ from zodiac.common import read_config, project_path, save_json, LABELS
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', default='configs/resnet50.json')
+    parser.add_argument('--config', default='configs/resnet50-baseline.json')
     args = parser.parse_args()
     cfg = read_config(args.config)
     import numpy as np
@@ -32,7 +32,7 @@ def main():
     root = project_path(cfg['data_dir'])
     train_data = ZodiacDataset(root, 'train', cfg['image_size'])
     valid_data = ZodiacDataset(root, 'valid', cfg['image_size'])
-    save_json(out / 'data_counts.json', {'train': train_data.counts, 'valid': valid_data.counts})
+    save_json(out / 'data-counts.json', {'train': train_data.counts, 'valid': valid_data.counts})
     train_loader = paddle.io.DataLoader(train_data, batch_size=cfg['batch_size'],
                                         shuffle=True, num_workers=cfg['num_workers'])
     valid_loader = paddle.io.DataLoader(valid_data, batch_size=cfg['batch_size'],
@@ -74,7 +74,7 @@ def main():
             if report['accuracy'] > best:
                 best = report['accuracy']
                 paddle.save(model.state_dict(), str(out / 'best.pdparams'))
-                save_json(out / 'best_validation.json', {'epoch': epoch, **report})
+                save_json(out / 'best-validation.json', {'epoch': epoch, **report})
             paddle.save(model.state_dict(), str(out / 'last.pdparams'))
             paddle.save(optimizer.state_dict(), str(out / 'last.pdopt'))
             schedule.step()

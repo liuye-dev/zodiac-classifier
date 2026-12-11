@@ -15,8 +15,8 @@ def project_path(value):
 def read_config(path):
     with project_path(path).open(encoding='utf-8') as f:
         cfg = json.load(f)
-    if cfg['model'] not in ('resnet18', 'resnet50', 'vgg16'):
-        raise ValueError('model 必须为 resnet18、resnet50 或 vgg16')
+    if cfg['model'] not in ('resnet50', 'vgg16'):
+        raise ValueError('model 必须为 resnet50 或 vgg16')
     for key in ('epochs', 'batch_size'):
         if cfg[key] <= 0:
             raise ValueError(f'{key} 必须大于 0')

@@ -1,6 +1,6 @@
 # 十二生肖分类
 
-基于 PaddlePaddle 的十二生肖图像分类，支持 ResNet18、ResNet50 和 VGG16。
+基于 PaddlePaddle 的十二生肖图像分类，使用 ResNet50 和 VGG16 两种经典卷积网络。
 
 ## 目录结构
 
@@ -27,7 +27,7 @@ zodiac-classifier/
 
 ### 环境配置
 
-使用 UV 配置环境:
+使用 `uv` 配置环境:
 
 ```Shell
 uv venv --python 3.12
@@ -63,9 +63,8 @@ python -m prepare_data --clean --source "/path/to/raw_signs" --data-dir datasets
 按需选择模型运行。首次加载预训练权重需要联网，每次实验应在配置中设置不同的 `output_dir`。
 
 ```bash
-python -m train --config configs/resnet18.json
-python -m train --config configs/resnet50.json
-python -m train --config configs/vgg16.json
+python -m train --config configs/resnet50-baseline.json
+python -m train --config configs/vgg16-baseline.json
 ```
 
 ### 评估
@@ -74,18 +73,18 @@ python -m train --config configs/vgg16.json
 
 ```bash
 # 测试集
-python -m evaluate --run-dir outputs/resnet50_baseline
+python -m evaluate --run-dir outputs/resnet50-baseline
 
 # 验证集
-python -m evaluate --run-dir outputs/resnet50_baseline --split valid
+python -m evaluate --run-dir outputs/resnet50-baseline --split valid
 ```
 
-指标、混淆矩阵和逐图预测结果保存在实验目录的 `evaluation_test/` 或 `evaluation_valid/` 下。
+指标、混淆矩阵和逐图预测结果保存在实验目录的 `evaluation-test/` 或 `evaluation-valid/` 下。
 
 ### 单图预测
 
 替换为实际图片路径，输出前三个生肖候选及分数：
 
 ```bash
-python -m predict --run-dir outputs/resnet50_baseline --image "/path/to/example.jpg"
+python -m predict --run-dir outputs/resnet50-baseline --image "/path/to/example.jpg"
 ```

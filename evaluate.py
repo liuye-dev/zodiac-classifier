@@ -24,7 +24,7 @@ def main():
     model = build_model(cfg['model'])
     model.set_state_dict(paddle.load(str(out / 'best.pdparams')))
     report, truth, predicted = evaluate(model, loader)
-    destination = out / f'evaluation_{args.split}'
+    destination = out / f'evaluation-{args.split}'
     save_metrics(destination, report)
     with (destination / 'predictions.csv').open('w', newline='', encoding='utf-8-sig') as f:
         writer = csv.writer(f)
