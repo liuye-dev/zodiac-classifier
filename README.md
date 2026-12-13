@@ -88,3 +88,21 @@ python -m evaluate --run-dir outputs/resnet50-baseline --split valid
 ```bash
 python -m predict --run-dir outputs/resnet50-baseline --image "/path/to/example.jpg"
 ```
+
+### VGG16最终模型
+
+已完成9次VGG16独立训练。最终采用07第10轮权重＋白底读取修复，测试Accuracy **93.6364%（618/660）**、macro-F1 **93.6902%**。
+
+在已配置好的GPU环境中训练（已有同编号输出时会拒绝覆盖）：
+
+```bash
+python -m vgg_train_run --run-id vgg16-07 --config configs/experiments/vgg16-07.json
+```
+
+最终单图预测（替换图片路径，权重与config.json须另行获取并保留在对应目录）：
+
+```bash
+python -m vgg_infer predict --run-dir outputs/vgg16-07/training-output --input-profile alpha-white-v1 --image "/path/to/example.jpg" --device cpu
+```
+
+原通用预测入口不会自动启用白底修复。交付资料：[模块说明](docs/vgg16-module-overview.md)、[实验对比Excel](docs/vgg16-experiment-comparison.xlsx)、[详细实验记录](docs/vgg16-experiments.md)。原始日志、指标和权重保留在本地outputs中。
