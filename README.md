@@ -51,11 +51,19 @@ uv pip install -r requirements-demo.txt
 python -m demo --open
 ```
 
-浏览器打开 [本机演示页](http://127.0.0.1:7860/)，上传图片或点击测试集示例，选择 ResNet50、VGG16 或双模型对比，点击“开始识别”。按 Ctrl+C 停止服务。Windows 已配置环境后也可以双击 `start-demo.cmd`。
+浏览器打开 [本机演示页](http://127.0.0.1:7860/)，上传图片或点击内置示例，选择 ResNet50、VGG16 或双模型对比，点击“开始识别”。按 Ctrl+C 停止服务。Windows 已配置环境后也可以双击 `start-demo.cmd`。
 
 **训练产物需要单独获取。** 每个实验目录都要有同一次训练的 `config.json` 和 `best.pdparams`。默认查找 `outputs/resnet50-baseline/` 和 `outputs/vgg16-07/training-output/`。可用 `--resnet-dir` 和 `--vgg-dir` 指定实际目录。未提供模型时仍可预览图片，页面会提示缺少的文件。单图识别无需完整训练集。
 
-[演示指南](docs/demo-guide.md) 包含权重交接、VGG16 透明图选项、离线验收和故障处理。
+收到成员 4 的原始交接压缩包后，在项目根目录运行以下命令。将路径替换为本机实际文件位置。安装器校验清单和各文件 SHA-256，不覆盖不同内容。只需 VGG16 时可直接启动，无需等待 ResNet50。
+
+```bash
+python -m install_vgg "/path/to/vgg16-model.zip"
+python -m tests.check_vgg
+python -m demo --open
+```
+
+[成员 6 的 VGG16 复核记录](docs/vgg16-integration.md) 包含完整测试集指标、复现命令和样例来源。[演示指南](docs/demo-guide.md) 包含权重交接、VGG16 透明图选项、离线验收和故障处理。
 
 ### 数据检查与清洗
 
