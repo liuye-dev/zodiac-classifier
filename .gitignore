@@ -10,3 +10,5 @@ outputs/
 
 datasets/signs_clean/
 datasets/signs_clean_raw_backup/
+/demo-images/
+/vgg16-model.zip
