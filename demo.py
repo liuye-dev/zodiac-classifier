@@ -1,5 +1,6 @@
 """在本机启动十二生肖识别界面。"""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from html import escape
 import os
 
@@ -63,10 +64,13 @@ def results(runs, choice, image=None):
 def build_demo(runs):
     import gradio as gr
 
+    # Gradio 会轮换工作线程。让 Paddle 初始化和缓存模型的推理始终在同一线程执行。
+    worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix='zodiac-inference')
+
     def classify(image, choice):
         if not image:
             return '<div class="notice">请先上传图片或选择示例。</div>'
-        return results(runs, choice, image)
+        return worker.submit(results, runs, choice, image).result()
 
     sample_label, samples = sample_images()
     default = 'resnet50'
