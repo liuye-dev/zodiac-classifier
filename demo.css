@@ -1,0 +1,74 @@
+body, gradio-app, .gradio-container {
+    --body-background-fill: #f6f3ec;
+    --ink: #2e332f;
+    --red: #ab3927;
+    --block-background-fill: #fffefa;
+    --body-text-color: var(--ink);
+    --body-text-color-subdued: #6e6e64;
+    background: #f6f3ec !important;
+    color: var(--ink);
+}
+main.fillable { padding: 0 !important; }
+.gradio-container { max-width: 1120px !important; margin: auto; padding: 0 24px 28px !important; }
+#titlebar { display:flex; align-items:center; gap: 20px; padding: 20px 0 4px; }
+#titlebar .seal {
+    flex-shrink:0;
+    background: var(--red); color: white; border-radius: 7px; padding: 8px;
+    font: bold 20px/1.08 SimSun,serif; letter-spacing: 2px;
+    outline: 1px solid #fffefa; outline-offset: -4px; transform:rotate(-4deg);
+}
+#titlebar h1 { font: bold 36px/1.35 SimSun,serif; letter-spacing: 3px; color: var(--ink); }
+#titlebar p, #titlebar small, #workbench .hint { font-size: 14px; color:#64685e; line-height:1.7; }
+#titlebar small { margin-left:auto; }
+#workbench { gap: 22px; align-items:stretch; }
+#workbench > .column {
+    background: #fffefa; border: 1px solid #e4dfd4; padding: 22px; gap: 14px;
+    border-radius: 18px; box-shadow: 0 8px 24px #61421907;
+}
+#workbench .block:has(h2), #workbench .block:has(.hint), #scores { padding:0 !important; }
+#workbench h2 { font: bold 19px/1.6 "Microsoft YaHei",sans-serif; color:var(--ink); }
+#workbench h2 i { color: var(--red); font: italic 22px Georgia,serif; margin-right:8px; }
+#imagehead { align-items:center; }
+#upload { border:1px solid #d9cec2; border-radius:9px; background:#fffefa; color:var(--red); }
+#upload:hover { background:#f9eee8; }
+#photo { background:#f5f2ea; border:0; border-radius:12px; }
+#photo img { object-fit:contain; }
+#samples .gallery-item { flex:1; }
+#samples .gallery-item .container { width:100%; max-width:none; }
+#samples img { width: 100%; height: 68px; object-fit:cover; border-radius:7px; }
+#models label { flex:1; justify-content:center; border-radius:9px; background:#faf8f2; border:1px solid #e1dbce; }
+#models label span { color:var(--ink); white-space:nowrap; }
+#models label:has(input:checked) { border-color:var(--red); background:#fcf0e9; }
+#models label:has(input:checked) span { color:var(--red); font-weight:bold; }
+#models input { accent-color:var(--red); }
+#run { background:var(--red); color:white; border:none; border-radius:10px; min-height:49px; font-weight:bold; letter-spacing:2px; }
+#run:hover { background:#912e20; }
+.result-title { border-top:1px solid #e5e1d9; padding-top:20px; }
+#scores .notice, #scores .ready { border-radius:10px; background:#f8f4ec; padding:16px; color:#625340; overflow-wrap:anywhere; }
+#scores code { color:#7a402d; font-size:13px; background:none; }
+#scores .notice p { margin-top:6px; line-height:1.65; color:#716456; font-size:14px; }
+#scores .ready { color:#365d49; background:#edf4ee; }
+#scores .scores h3 { font: 600 15px system-ui; color:var(--ink); }
+#scores .score { display:grid; grid-template-columns:26px 1fr 74px; align-items:center; margin-top:10px; color:#68675e; }
+#scores .score:first-of-type { color:var(--red); font-weight:bold; }
+#scores .track { height:9px; border-radius:7px; background:#efece4; }
+#scores .track div { height:100%; background:#bbae99; border-radius:7px; }
+#scores .score:first-of-type .track div { background:var(--red); }
+#scores .score span { text-align:right; font-variant-numeric:tabular-nums; }
+#scores .scores + *, #scores .ready + *, #scores .notice + * { margin-top:18px; }
+#workbench .hint { padding-top:10px; font-size:13px; }
+@media(max-width:740px) {
+    .gradio-container { padding:0 12px 16px !important; }
+    #workbench { margin-inline:-24px; width:calc(100% + 48px) !important; max-width:none; }
+    #workbench > .column { padding:14px; }
+    #imagehead { gap:4px; }
+    #workbench h2 { font-size:16px; white-space:nowrap; }
+    #workbench h2 i { font-size:17px; margin-right:3px; }
+    #photo { height:210px !important; min-height:0 !important; }
+    #titlebar { margin-inline:0; gap:12px; padding:12px 0 4px; }
+    #titlebar h1 { font-size:26px; }
+    #titlebar small { display:none; }
+    #samples .gallery-item { min-width:0; }
+    #samples img { width:100%; height:54px; }
+    #models label { padding:7px; }
+}

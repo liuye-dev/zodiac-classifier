@@ -12,13 +12,15 @@ zodiac-classifier/
 │   ├── valid/            # 验证集
 │   └── test/             # 测试集
 ├── zodiac/               # 数据加载、模型与指标计算
-├── tests/                # 单元测试
+├── tests/                # 配置、图片、临时权重测试
 ├── outputs/              # 训练生成的权重、日志和评估结果
 ├── prepare_data.py       # 数据检查与清洗
 ├── train.py              # 模型训练
 ├── evaluate.py           # 模型评估
 ├── predict.py            # 单图预测
-└── requirements.txt      # 依赖列表
+├── demo.py / demo.css    # 本地 Gradio 演示界面
+├── requirements-demo.txt # 界面及基础依赖
+└── requirements.txt      # 命令行基础依赖
 ```
 
 ## 快速开始
@@ -39,6 +41,21 @@ uv pip install -r requirements.txt
 ```
 
 默认使用 CPU。使用 GPU 时，按[飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick)安装对应 GPU 版本，并将训练配置的 `device` 改为 `gpu:0`。
+
+### 本地可视化演示
+
+在上述 Python 3.12 环境中安装可选界面依赖，使用 CPU 启动。只做命令行预测时无需安装 Gradio。
+
+```bash
+uv pip install -r requirements-demo.txt
+python -m demo --open
+```
+
+浏览器打开 [本机演示页](http://127.0.0.1:7860/)，上传图片或点击测试集示例，选择 ResNet50、VGG16 或双模型对比，点击“开始识别”。按 Ctrl+C 停止服务。Windows 已配置环境后也可以双击 `start-demo.cmd`。
+
+**训练产物需要单独获取。** 每个实验目录都要有同一次训练的 `config.json` 和 `best.pdparams`。默认查找 `outputs/resnet50-baseline/` 和 `outputs/vgg16-07/training-output/`。可用 `--resnet-dir` 和 `--vgg-dir` 指定实际目录。未提供模型时仍可预览图片，页面会提示缺少的文件。单图识别无需完整训练集。
+
+[演示指南](docs/demo-guide.md) 包含权重交接、VGG16 透明图选项、离线验收和故障处理。
 
 ### 数据检查与清洗
 
@@ -87,4 +104,7 @@ python -m evaluate --run-dir outputs/resnet50-baseline --split valid
 
 ```bash
 python -m predict --run-dir outputs/resnet50-baseline --image "/path/to/example.jpg"
+python -m predict --run-dir outputs/vgg16-07/training-output --input-profile alpha-white-v1 --image "/path/to/example.png"
 ```
+
+命令行默认使用 CPU，GPU 环境可追加 `--device gpu:0`。`--input-profile` 仅在需要覆盖配置时使用。VGG16-07 演示方案对透明图使用白底，其他实验按实际预处理设置运行。输出为 JSON 数组，`label`、`chinese`、`score` 分别表示英文标签、中文生肖和 softmax 分数。
