@@ -16,18 +16,23 @@ VGG_FINAL = 'outputs/vgg16-07/training-output'
 
 
 def sample_images():
+    images = ROOT / 'demo-images'
+    examples = [images / name for name in ('01-ratt.jpg', '02-ox.jpg', '03-tiger.jpg')]
+    if all(path.is_file() for path in examples):
+        return '验证集示例 · 成员 4', [str(path) for path in examples]
     test = ROOT / 'datasets/signs_clean/test'
     paths = [test / label / '00000004.jpg' for label in ('tiger', 'rabbit', 'horse', 'dog')]
-    return [str(path) for path in paths if path.is_file()]
+    return '测试集示例', [str(path) for path in paths if path.is_file()]
 
 
 def render_scores(name, scores):
     rows = []
     for item in scores:
         percent = f"{item['score']:.2%}"
+        display = '&lt;0.01%' if 0 < item['score'] < 0.00005 else percent
         rows.append(f"""<div class="score"><b>{item['chinese']}</b>
             <div class="track"><div style="width:{percent}"></div></div>
-            <span>{percent}</span></div>""")
+            <span>{display}</span></div>""")
     return f'<section class="scores"><h3>{NAMES[name]}</h3>{"".join(rows)}</section>'
 
 
@@ -63,7 +68,7 @@ def build_demo(runs):
             return '<div class="notice">请先上传图片或选择示例。</div>'
         return results(runs, choice, image)
 
-    samples = sample_images()
+    sample_label, samples = sample_images()
     default = 'resnet50'
     if not (ROOT / runs[default][0] / 'best.pdparams').is_file():
         if (ROOT / runs['vgg16'][0] / 'best.pdparams').is_file():
@@ -84,7 +89,7 @@ def build_demo(runs):
                                  container=False, elem_id='photo')
                 upload.upload(lambda file: str(file), upload, image, api_visibility='private')
                 if samples:
-                    gr.Examples(samples, inputs=image, label='测试集示例', elem_id='samples',
+                    gr.Examples(samples, inputs=image, label=sample_label, elem_id='samples',
                                 cache_examples=False, api_visibility='private')
             with gr.Column(scale=5, min_width=300, elem_id='output-panel'):
                 gr.HTML('<h2><i>02</i> 选择模型</h2>')
@@ -108,10 +113,7 @@ def main():
     parser.add_argument('--port', type=int, default=7860)
     parser.add_argument('--open', action='store_true', help='自动打开浏览器')
     args = parser.parse_args()
-    profile = args.vgg_profile
-    if not profile and (ROOT / args.vgg_dir).resolve() == (ROOT / VGG_FINAL).resolve():
-        profile = 'alpha-white-v1'
-    runs = {'resnet50': (args.resnet_dir, None), 'vgg16': (args.vgg_dir, profile)}
+    runs = {'resnet50': (args.resnet_dir, None), 'vgg16': (args.vgg_dir, args.vgg_profile)}
     app = build_demo(runs)
     import gradio as gr
     theme = gr.themes.Base(font=['Microsoft YaHei', 'system-ui', 'sans-serif'], primary_hue='red')

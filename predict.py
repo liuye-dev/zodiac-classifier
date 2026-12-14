@@ -1,10 +1,12 @@
 """输入单张图片，输出前三个生肖候选和 softmax 分数。"""
 import argparse
 import json
+from functools import lru_cache
+
+import vgg_infer
+from vgg_preprocessing import PROFILES, ALPHA_WHITE, LEGACY, load_rgb as vgg_rgb
 
 from zodiac.common import CHINESE, LABELS, project_path, read_config, read_json
-
-PROFILES = ('legacy-rgb-v1', 'alpha-white-v1')
 
 
 def check_run(run_dir, expected_model=None, profile=None):
@@ -15,7 +17,10 @@ def check_run(run_dir, expected_model=None, profile=None):
     labels = directory / 'labels.json'
     if labels.exists() and read_json(labels) != LABELS:
         raise ValueError(f'类别顺序与项目不一致，请核对 {labels}')
-    profile = profile or cfg.get('input_profile', PROFILES[0])
+    # 07 的训练配置沿用原 RGB 读取，成员 4 的最终推理方案单独指定了白底。
+    if profile is None and cfg.get('run_id') == 'vgg16-07' and cfg['model'] == 'vgg16':
+        profile = ALPHA_WHITE
+    profile = profile or cfg.get('input_profile', LEGACY)
     if profile not in PROFILES or (profile == 'alpha-white-v1' and cfg['model'] != 'vgg16'):
         raise ValueError(f"不支持的预处理组合：{cfg['model']} / {profile}")
     weights = directory / 'best.pdparams'
@@ -25,32 +30,26 @@ def check_run(run_dir, expected_model=None, profile=None):
 
 
 def read_image(path, profile):
-    from PIL import Image, ImageOps
+    from PIL import Image
     from zodiac.data import load_rgb
 
     path = project_path(path)
     if not path.is_file():
         raise FileNotFoundError(f'找不到图片：{path}')
     try:
-        if profile == 'legacy-rgb-v1':
-            return load_rgb(path)
-        with Image.open(path) as source:
-            image = ImageOps.exif_transpose(source)
-            if 'A' in image.getbands() or 'transparency' in image.info:
-                rgba = image.convert('RGBA')
-                white = Image.new('RGBA', image.size, 'white')
-                return Image.alpha_composite(white, rgba).convert('RGB')
-            return image.convert('RGB')
+        return load_rgb(path) if profile == LEGACY else vgg_rgb(path, profile=profile)
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ValueError(f'无法读取图片，请检查图片格式和完整性：{path.name}') from exc
 
 
-def load_model(name, weights):
+def load_model(name, weights, dropout=0.5):
     import paddle
     from zodiac.models import build_model
 
-    model = build_model(name, pretrained=False)
     try:
+        if name == 'vgg16':
+            return vgg_infer.load_model(weights.parent, {'dropout_probability': dropout})
+        model = build_model(name, pretrained=False)
         state = paddle.load(str(weights))
         missing, unexpected = model.set_state_dict(state)
     except Exception as exc:
@@ -59,6 +58,12 @@ def load_model(name, weights):
         raise ValueError(f'权重与 {name} 网络结构不匹配，请核对实验目录：{weights}')
     model.eval()
     return model
+
+
+@lru_cache(maxsize=2)
+def cached_model(name, weights, dropout, device, version):
+    """复用两种网络。设备或文件版本变化时重新加载。"""
+    return load_model(name, weights, dropout)
 
 
 def predict(run_dir, image, device='cpu', profile=None, expected_model=None):
@@ -72,7 +77,12 @@ def predict(run_dir, image, device='cpu', profile=None, expected_model=None):
         raise ValueError(f'无法使用设备 {device}，请尝试 --device cpu') from exc
     rgb = read_image(image, profile)
     tensor = build_transform(False, cfg['image_size'])(rgb).unsqueeze(0)
-    model = load_model(cfg['model'], weights)
+    stat = weights.stat()
+    version = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+    dropout = cfg.get('dropout_probability', 0.5)
+    if type(dropout) not in (float, int) or not 0 <= dropout < 1:
+        raise ValueError('dropout_probability 应在 [0, 1) 范围内')
+    model = cached_model(cfg['model'], weights, dropout, device, version)
     with paddle.no_grad():
         scores = paddle.nn.functional.softmax(model(tensor), axis=1).numpy()[0]
     if len(scores) != len(LABELS) or not all(0 <= s <= 1 for s in scores):

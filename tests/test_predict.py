@@ -51,6 +51,15 @@ class PredictionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '类别顺序'):
             check_run(self.run)
 
+    def test_vgg07_profile_follows_config_not_path(self):
+        cfg = read_config('configs/vgg16-baseline.json')
+        self.weights.write_bytes(b'placeholder')
+        save_json(self.config, cfg)
+        self.assertEqual(check_run(self.run)[2], 'legacy-rgb-v1')
+        save_json(self.config, dict(cfg, run_id='vgg16-07'))
+        self.assertEqual(check_run(self.run)[2], 'alpha-white-v1')
+        self.assertEqual(check_run(self.run, profile='legacy-rgb-v1')[2], 'legacy-rgb-v1')
+
     def test_transparency(self):
         path = self.run / '透明 图片.png'
         Image.new('RGBA', (5, 5), (0, 0, 0, 0)).save(path)
