@@ -12,13 +12,15 @@ zodiac-classifier/
 │   ├── valid/            # 验证集
 │   └── test/             # 测试集
 ├── zodiac/               # 数据加载、模型与指标计算
-├── tests/                # 单元测试
+├── tests/                # 配置、图片、临时权重测试
 ├── outputs/              # 训练生成的权重、日志和评估结果
 ├── prepare_data.py       # 数据检查与清洗
 ├── train.py              # 模型训练
 ├── evaluate.py           # 模型评估
 ├── predict.py            # 单图预测
-└── requirements.txt      # 依赖列表
+├── demo.py / demo.html / demo.css  # 本机演示服务和页面
+├── requirements-demo.txt # 界面及基础依赖
+└── requirements.txt      # 命令行基础依赖
 ```
 
 ## 快速开始
@@ -39,6 +41,22 @@ uv pip install -r requirements.txt
 ```
 
 默认使用 CPU。使用 GPU 时，按[飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick)安装对应 GPU 版本，并将训练配置的 `device` 改为 `gpu:0`。
+
+### 本地双模型演示
+
+从成员 3、4 获取原始交接包 `resnet50-for-member-6.zip` 和 `vgg16-model.zip`。仓库不含模型权重和演示样例包。以下命令在已激活的 Python 3.12 环境中运行，替换压缩包路径即可。
+
+```bash
+uv pip install -r requirements-demo.txt
+python -m install_resnet "/path/to/resnet50-for-member-6.zip"
+python -m install_vgg "/path/to/vgg16-model.zip"
+python -m tests.check_both
+python -m demo --open
+```
+
+已配置好的 Windows 电脑可直接双击 `start-demo.cmd`。在[本机演示页](http://127.0.0.1:7860/)选择图片、拖入文件或点击示例，自动显示 ResNet50-02 和 VGG16-07 各自的前三名及分数。两组结果独立显示，无置信度筛选。关闭服务时在终端按 Ctrl+C。
+
+单图演示只用本地 CPU 和权重，无需训练集。默认目录为 `outputs/resnet50-02/` 和 `outputs/vgg16-07/training-output/`。详情见[演示指南](docs/demo-guide.md)、[双模型复核记录](docs/dual-integration.md)和[成员 6 答辩稿](docs/member-6-presentation.md)。
 
 ### 数据检查与清洗
 
@@ -86,8 +104,12 @@ python -m evaluate --run-dir outputs/resnet50-baseline --split valid
 替换为实际图片路径，输出前三个生肖候选及分数：
 
 ```bash
-python -m predict --run-dir outputs/resnet50-baseline --image "/path/to/example.jpg"
+python -m predict --both --image "demo-images/03-tiger.jpg"
+python -m predict --run-dir outputs/resnet50-02 --image "/path/to/example.jpg"
+python -m predict --run-dir outputs/vgg16-07/training-output --input-profile alpha-white-v1 --image "/path/to/example.png"
 ```
+
+命令行默认使用 CPU，GPU 环境可追加 `--device gpu:0`。`--input-profile` 仅在需要覆盖配置时使用。VGG16-07 演示方案对透明图使用白底，其他实验按实际预处理设置运行。双模型 JSON 按模型名分组，每组包含 `candidates` 数组或 `error` 字段。单模型直接输出数组。`label`、`chinese`、`score` 分别表示英文标签、中文生肖和 softmax 分数。
 
 ### VGG16最终模型
 
@@ -105,4 +127,4 @@ python -m vgg_train_run --run-id vgg16-07 --config configs/experiments/vgg16-07.
 python -m vgg_infer predict --run-dir outputs/vgg16-07/training-output --input-profile alpha-white-v1 --image "/path/to/example.jpg" --device cpu
 ```
 
-原通用预测入口不会自动启用白底修复。交付资料：[模块说明](docs/vgg16-module-overview.md)、[实验对比Excel](docs/vgg16-experiment-comparison.xlsx)、[详细实验记录](docs/vgg16-experiments.md)。原始日志、指标和权重保留在本地outputs中。
+通用入口 `predict.py` 会根据配置中的 `run_id=vgg16-07` 自动启用白底处理。使用 `vgg_infer` 时请按上方命令显式指定白底。交付资料：[模块说明](docs/vgg16-module-overview.md)、[实验对比Excel](docs/vgg16-experiment-comparison.xlsx)、[详细实验记录](docs/vgg16-experiments.md)。原始日志、指标和权重保留在本地outputs中。

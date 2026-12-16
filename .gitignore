@@ -17,3 +17,6 @@ datasets/signs_clean/
 /docs/vgg16-run-records.csv
 /docs/vgg16-environment.json
 datasets/signs_clean_raw_backup/
+/demo-images/
+/vgg16-model.zip
+/resnet50-for-member-6.zip
