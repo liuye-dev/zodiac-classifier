@@ -16,3 +16,4 @@ datasets/signs_clean/
 /configs/vgg16-preflight.json
 /docs/vgg16-run-records.csv
 /docs/vgg16-environment.json
+datasets/signs_clean_raw_backup/
