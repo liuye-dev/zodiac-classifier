@@ -1,29 +1,38 @@
 import tempfile
 import unittest
-from pathlib import Path
+from io import BytesIO
 from unittest.mock import patch
 
-from demo import results
+from PIL import Image
+
+from demo import classify
+from predict import DEFAULT_RUNS, predict_both
 
 
 class DemoTests(unittest.TestCase):
-    def test_missing_runs_do_not_show_scores(self):
+    def test_missing_models_return_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
-            html = results({'resnet50': (Path(tmp), None)}, 'resnet50')
-            self.assertIn('等待模型文件', html)
-            self.assertNotIn('class="score"', html)
+            result = predict_both('image.png', {name: (tmp, None) for name in DEFAULT_RUNS})
+        for name in DEFAULT_RUNS:
+            self.assertIn('config.json', result[name]['error'])
+            self.assertNotIn('candidates', result[name])
 
-    @patch('demo.predict')
-    def test_dual_mode_keeps_available_results(self, predict):
-        runs = {'resnet50': ('resnet', None), 'vgg16': ('vgg', 'alpha-white-v1')}
-        predict.side_effect = [ValueError('错误 <文件>'), [
-            {'chinese': '猴', 'score': 0.6888}, {'chinese': '虎', 'score': 0.15},
-            {'chinese': '蛇', 'score': 0.11}]]
-        html = results(runs, 'both', 'image.png')
-        self.assertIn('ResNet50 暂不可用', html)
-        self.assertIn('&lt;文件&gt;', html)
-        self.assertIn('VGG16', html)
-        self.assertIn('68.88%', html)
-        self.assertEqual(html.count('class="score"'), 3)
-        predict.assert_called_with('vgg', 'image.png', profile='alpha-white-v1',
-                                   expected_model='vgg16')
+    @patch('predict.predict')
+    def test_model_failure_keeps_other_result_even_for_low_scores(self, predict):
+        scores = [{'chinese': '猴', 'score': 0.11}, {'chinese': '虎', 'score': 0.10},
+                  {'chinese': '蛇', 'score': 0.09}]
+        predict.side_effect = [ValueError('错误 <文件>'), scores]
+        data = BytesIO()
+        Image.new('RGBA', (32, 32), (255, 0, 0, 0)).save(data, format='PNG')
+        result = classify(data.getvalue(), DEFAULT_RUNS)
+        self.assertEqual(result['resnet50']['error'], '错误 <文件>')
+        self.assertEqual(result['vgg16']['candidates'], scores)
+        self.assertEqual(predict.call_count, 2)
+        for call, name in zip(predict.call_args_list, DEFAULT_RUNS):
+            self.assertEqual(call.args, (DEFAULT_RUNS[name][0], data.getvalue()))
+            self.assertEqual(call.kwargs['expected_model'], name)
+
+    @patch('demo.predict_both')
+    def test_bad_upload_does_not_call_models(self, predict):
+        self.assertIn('error', classify(b'bad image', DEFAULT_RUNS))
+        predict.assert_not_called()

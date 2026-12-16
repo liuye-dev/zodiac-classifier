@@ -1,8 +1,8 @@
 """输入单张图片，输出前三个生肖候选和 softmax 分数。"""
 import argparse
 import json
-from io import BytesIO
 from functools import lru_cache
+from io import BytesIO
 
 import vgg_infer
 from vgg_preprocessing import PROFILES, ALPHA_WHITE, LEGACY, load_rgb as vgg_rgb
