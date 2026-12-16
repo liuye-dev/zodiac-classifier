@@ -86,7 +86,10 @@ def main():
         sock.listen()
         if args.open:
             webbrowser.open(f'http://127.0.0.1:{args.port}/')
-        server.run(sockets=[sock])
+        try:
+            server.run(sockets=[sock])
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == '__main__':
