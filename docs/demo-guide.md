@@ -1,107 +1,55 @@
 # 十二生肖识别演示指南
 
-[项目仓库](https://github.com/liuye-dev/zodiac-classifier) · [数据说明](dataset-guide.md) · [成员 6 报告与答辩稿](member-6-presentation.md)
+[演示分支](https://github.com/liuye-dev/zodiac-classifier/tree/moyi-6-1) · [同图复核](dual-integration.md) · [成员 6 答辩稿](member-6-presentation.md)
 
-## 首次配置
+## 上台前
 
-在项目根目录执行。Windows PowerShell 可以直接调用虚拟环境中的 Python，无需修改执行策略。首次安装需要联网。
+1. 在已配置的项目目录双击 `start-demo.cmd`。使用 Windows x64 离线包时，先完整解压到短路径（如 `D:\ZodiacDemo`），再双击其中的同名文件。保持终端开启。
+2. 打开 [本机演示页](http://127.0.0.1:7860/)，按 F11 全屏。先点击下方的牛图预热两种模型。首次识别需加载权重，建议预留半分钟。刷新页面可清空结果，服务仍保留模型缓存。
+3. 点击“选择图片”打开文件选择框，或将本地文件拖进页面。选图后自动识别。可继续点“更换图片”或直接拖入下一张。支持 JPG、PNG、WebP、BMP，每张最多 20 MB、4000 万像素。上传的原图只在本机内存中处理。
+4. 右侧按 ResNet50、VGG16 的顺序展示。最大字是第一名及预测分数，下方从左到右为第二、三名。小于 0.005% 的非零分数显示为“<0.01%”。即使最高分较低也会完整显示前三名。
+5. 结束时在启动窗口按 Ctrl+C。网页仅监听本机，报告中请填写演示分支和模型获取链接。
+
+**备用图片**　`demo-images/` 的鼠、牛、虎来自验证集。建议先用 `03-tiger.jpg`，再拖入测试集透明鼠图 `datasets/signs_clean/test/ratt/lab112.jpg`，观察两种网络的分数差异。离线包另备 `backup/lab112.jpg` 和验证集龙图 `backup/dragon.jpg`。现场也可选一张主体居中的自摄照片。备用图不参与训练。
+
+## 从代码重新配置
+
+使用 Python 3.12 和 uv。联网安装依赖后即可离线演示。在解压的源码根目录或已切换到 `moyi-6-1` 的仓库执行以下 PowerShell 命令。已配置的电脑无需重建环境。
 
 ```powershell
 uv venv --python 3.12
 uv pip install -r requirements-demo.txt
 uv pip check
-.\.venv\Scripts\python -c "import paddle, gradio, PIL, numpy; print(paddle.__version__, gradio.__version__, paddle.device.get_device())"
+.\.venv\Scripts\python.exe -X utf8 -m install_resnet "D:\project\resnet50-model\resnet50-for-member-6.zip"
+.\.venv\Scripts\python.exe -X utf8 -m install_vgg "D:\project\vgg16-model\vgg16-model.zip"
+.\.venv\Scripts\python.exe -X utf8 -m tests.check_both
+.\.venv\Scripts\python.exe -X utf8 -m demo --open
 ```
 
-已在 Windows、Python 3.12.13、PaddlePaddle 3.3.1 CPU、Gradio 6.33.0 下验证。macOS 或 Linux 使用 `source .venv/bin/activate`，再用 `python` 运行下文命令。只运行单图命令时可安装 `requirements.txt`。
+压缩包须从组内单独取得，按实际位置改路径。仅使用可信权重。安装器验证原始交接包或清单摘要，可重复运行，遇到已有的不同文件会停止。ResNet50 只安装最佳权重、配置、标签及训练和验证记录。最后一轮权重和优化器留在压缩包内。VGG16 安装器同时提供三张示例图。
 
-## 安装 VGG16-07
-
-从成员 4 获取原始 `vgg16-model.zip`。以下命令在 `moyi-6-1` 分支运行，将压缩包路径换成实际位置。该分支已包含推理需要的三个 VGG 模块。
-
-```powershell
-.\.venv\Scripts\python -m install_vgg "D:\project\vgg16-model\vgg16-model.zip"
-.\.venv\Scripts\python -m tests.check_vgg
-```
-
-安装器核对交接清单的摘要并验证所有文件，再将模型写到下表所列目录。说明和清单放在 `outputs/vgg16-07/handoff/`。同一包可重复安装。遇到不同文件请先核对版本。第二条命令禁止测试进程发起 Python 套接字连接，验证三张图片的首选类别与分数，结果写入 `outputs/vgg16-07/member6-samples.json`。
-
-## 模型文件与交接
-
-每个实验分别索取训练保存的 `config.json` 和 `best.pdparams`，有 `labels.json` 时一并复制。只加载组内可信来源的权重。将实验编号、验证结果、训练日志、预处理方式和文件校验值一并留存。`outputs/` 已被 Git 忽略。
-
-| 来源 | 演示默认目录 | 交接时核对 |
+| 模型 | 默认实验目录 | 预处理 |
 | --- | --- | --- |
-| 成员 3，ResNet50 | `outputs/resnet50-baseline/` | 这是基线默认路径，最终实验编号由成员 3、5 确认。保留实际目录名，用 `--resnet-dir` 指定 |
-| 成员 4，VGG16 | `outputs/vgg16-07/training-output/` | 已核对第 10 轮权重及 `alpha-white-v1` 白底读取，见[复核记录](vgg16-integration.md) |
+| ResNet50-02，第 5 轮 | `outputs/resnet50-02/` | `legacy-rgb-v1`，直接转 RGB |
+| VGG16-07，第 10 轮 | `outputs/vgg16-07/training-output/` | `alpha-white-v1`，透明区域合成白底 |
 
-ResNet50 尚待交接，可向成员 3 索取以下材料。
-
-> 请发下最终实验编号、同一目录里的 config.json、best.pdparams、labels.json（如有）、训练日志和验证结果。请注明图片预处理方式，并给一张已验证的图片和对应前三名分数，方便我在展示电脑上核对。
-
-不要用旧版 ResNet18 的权重。不要把基线模板改名当作实际训练配置。配置和权重不在同一层时，`--run-dir` 应指向同时含这两个文件的目录。若有类别清单，程序会校验它与 `zodiac/common.py` 的顺序是否一致。
-
-## 启动并演示
-
-```powershell
-.\.venv\Scripts\python -m demo --open
-```
-
-Windows 也可双击 `start-demo.cmd`。打开 [本机演示页](http://127.0.0.1:7860/)，保持终端开启。默认仅监听本机。界面依次运行所选模型，未收到权重时只显示提示。若只有一个模型可用，双模型模式会保留它的结果。
-
-1. 从本机上传 JPG、PNG 或 WebP 图片，或点选下方示例。网页上传限制为 20 MB。
-2. 选择模型并点击“开始识别”，等待前三名和百分比出现。收到两份权重后，再用“双模型对比”查看相同输入的两组分数。
-3. 换图后重新识别。关闭服务时在启动终端按 Ctrl+C。
-
-界面优先显示交接包里的三张验证集图片，分别是 `demo-images/01-ratt.jpg`、`02-ox.jpg`、`03-tiger.jpg`。第一次点击需要加载网络，建议上台前先试一次。后续相同模型使用内存缓存。
-
-如果缺少这组图片，备用示例位于 `datasets/signs_clean/test/` 下的 `tiger/00000004.jpg`、`rabbit/00000004.jpg`、`horse/00000004.jpg` 和 `dog/00000004.jpg`。只有本地存在的示例才会出现。它们来自测试集，演示时应注明来源。另备一张组员自行拍摄且主体清晰的动物照片，用上传功能测试。无需为了单图预测下载整个数据集。
-
-若实验目录不同，保留真实编号。例如 ResNet50 最终选定 03 时可以执行以下命令。
-
-```powershell
-.\.venv\Scripts\python -m demo --resnet-dir outputs/resnet50-03 --vgg-dir outputs/vgg16-07/training-output --vgg-profile alpha-white-v1 --open
-```
-
-网页和 `predict.py` 都按训练配置中的 `run_id=vgg16-07` 自动选择白底方案，移动目录不影响识别。其他实验默认按 `input_profile` 设置读取，缺省使用 `legacy-rgb-v1`。网页可用 `--vgg-profile alpha-white-v1` 覆盖，且只影响 VGG16。白底处理只改变透明图的解码，不修改原文件或训练配置。主分支的 `evaluate.py` 沿用原始读取方式，复现白底方案的测试指标需使用成员 4 对应的评价流程。
+每个目录必须同时有 `config.json` 和 `best.pdparams`。若有 `labels.json`，须与 `zodiac/common.py` 中的顺序一致。VGG16-07 按配置中的 `run_id` 自动启用白底处理。如需另一个实验，启动时可通过 `--resnet-dir`、`--vgg-dir` 和 `--vgg-profile` 覆盖。单图预测无需完整数据集。
 
 ## 命令行备用方案
 
-如界面不可用，进入项目根目录，将目录和图片路径替换为展示电脑上的实际路径。命令行使用 `--input-profile` 选择白底读取。
+在项目根目录运行。离线包把下列 `.\.venv\Scripts\python.exe` 换成 `.\runtime\python.exe`。macOS 和 Linux 可激活虚拟环境后使用 `python`。
 
 ```powershell
-.\.venv\Scripts\python -m predict --run-dir outputs/resnet50-baseline --image "datasets/signs_clean/test/tiger/00000004.jpg" --device cpu
-.\.venv\Scripts\python -m predict --run-dir outputs/vgg16-07/training-output --image "demo-images/03-tiger.jpg" --input-profile alpha-white-v1 --device cpu
+.\.venv\Scripts\python.exe -X utf8 -m predict --both --image "demo-images/03-tiger.jpg"
+.\.venv\Scripts\python.exe -X utf8 -m predict --run-dir outputs/resnet50-02 --image "demo-images/03-tiger.jpg"
+.\.venv\Scripts\python.exe -X utf8 -m predict --run-dir outputs/vgg16-07/training-output --image "demo-images/03-tiger.jpg"
 ```
 
-结果按分数从高到低排列。界面将命令行的 `score` 转成百分比并保留两位小数。三项之和可能小于 100%，其余分数属于另九类。
+默认 CPU。已配置 GPU 版 Paddle 的命令行可加 `--device gpu:0`。两组 JSON 的 `score` 乘以 100 即网页百分数。单个模型出错时，双模型命令保留可用结果并返回非零退出码。
 
-## 现场验收
+## 验收与故障处理
 
-- [x] VGG16-07 已核对配置、权重摘要、验证样例和完整测试集结果。
-- [ ] 核对 ResNet50 配置和权重的来源、实验编号、校验值。Windows 可用 `Get-FileHash 路径 -Algorithm SHA256`。
-- [ ] 断网后重新启动服务，分别用两种模型预测同一张已知样本，和成员 3、4 提供的结果核对。
-- [ ] 更换一张合法图片，检查是否清除旧结果。用透明 PNG 核对 VGG16 白底预处理。
-- [ ] 实测双模型对比耗时，留存截图、命令行输出和备用图片。确认在 160–180 秒内可以完成讲述和操作。
-- [ ] 与成员 1 使用无登录浏览器检查报告首页的仓库和模型下载链接。在干净目录按说明安装、下载并运行。报告首页应给出可访问的仓库地址，本机回环地址只用于现场展示。
-
-## 故障排查
-
-| 现象 | 处理 |
-| --- | --- |
-| 等待模型文件 | 核对目录层级、`config.json` 和 `best.pdparams`。放好后重新识别 |
-| 提示权重、类别顺序或模型不匹配 | 核对真实实验包和模型选项，重新获取同一次训练的完整文件 |
-| 图片无法读取 | 换用能正常打开的 JPG 或 PNG，检查路径和大小 |
-| 找不到 gradio 或 paddle | 使用项目的 `.venv`，重新执行 `uv pip install -r requirements-demo.txt` |
-| 端口占用 | 已运行时直接打开本机演示页，或追加 `--port 7861` 后打开对应端口 |
-| GPU 不可用 | 演示界面默认使用 CPU。命令行去掉 GPU 参数或改用 `--device cpu` |
-| 内存不足 | 先关闭占内存的应用，单独运行一个模型，必要时改用命令行 |
-
-## 无正式权重时的自检
-
-```powershell
-.\.venv\Scripts\python -m unittest discover -v
-.\.venv\Scripts\python -m tests.smoke_models
-```
-
-第二条命令在临时目录构造两种网络，将分类头设为已知输出，以验证权重读写、前向传播、排序和概率转换。需预留约 1 GB 临时磁盘空间和足够内存。测试完成后自动清理，不能将测试结果用于报告的模型准确率。
+- `python -m unittest discover -v` 检查配置、透明图、坏图、低分保留及单模型异常等情况。`python -m tests.check_both` 禁止测试进程发起 Python 网络连接，核对两套权重、三张样例和文件与内存输入的一致性，结果在 `outputs/member6/dual-samples.json`。
+- 缺文件、权重不匹配或类别不一致时检查上述目录，使用同次实验的完整文件。若只显示一组结果，请先处理另一组错误。
+- 网页打不开时先看启动窗口。若端口占用，尝试 `.\start-demo.cmd --port 7861`。内存不足时关闭其他应用，或分别执行单模型命令。
+- 上台前在实际展示电脑断网冷启动，连接投影检查后排视距，带上备用图和结果截图。与成员 1 核对报告中的分支地址、模型下载权限和数据说明，使用无登录窗口试下载。
