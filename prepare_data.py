@@ -4,36 +4,38 @@ import hashlib
 import os
 import shutil
 from collections import defaultdict
-from zodiac.common import LABELS, project_path
+from core.common import LABELS, project_path
 
 
 def clean_data(source, destination):
-    from zodiac.data import scan_split, load_rgb
+    from core.dataset import scan_split
+    from core.preprocessing import load_rgb
     source, destination = project_path(source).resolve(), project_path(destination).resolve()
     if source == destination or source in destination.parents:
         raise ValueError("清洗目标不能等于源目录或位于源目录内部")
     if destination.exists():
         raise FileExistsError(f'目标已存在：{destination}')
     groups = defaultdict(list)
-    report = dict(source=str(source), invalid=[], conflicts=[], duplicates=[], counts={})
+    invalid = conflicts = duplicates = 0
+    counts = {}
     # 优先保留测试集和验证集，避免训练集重复图污染评价。
     for split in ['test', 'valid', 'train']:
         samples, _ = scan_split(source, split)
         for path, label in samples:
             try:
                 load_rgb(path).load()
-            except Exception as exc:
-                report['invalid'].append({'path': str(path.relative_to(source)), 'error': str(exc)})
+            except Exception:  # 跳过无法解码的图片，继续清洗其余样本。
+                invalid += 1
                 continue
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             groups[digest].append((split, path, label))
     for split in ['train', 'valid', 'test']:
-        report['counts'][split] = {name: 0 for name in LABELS}
+        counts[split] = {name: 0 for name in LABELS}
         for name in LABELS:
             (destination / split / name).mkdir(parents=True, exist_ok=True)
     for entries in groups.values():
         if len({e[2] for e in entries}) > 1:
-            report['conflicts'].append([str(e[1].relative_to(source)) for e in entries])
+            conflicts += 1
             continue
         split, path, label = entries[0]
         target = destination / path.relative_to(source)
@@ -41,16 +43,14 @@ def clean_data(source, destination):
             os.link(path, target)
         except OSError:
             shutil.copy2(path, target)
-        report['counts'][split][LABELS[label]] += 1
-        for _, duplicate, _ in entries[1:]:
-            report['duplicates'].append({'kept': str(path.relative_to(source)),
-                                         'excluded': str(duplicate.relative_to(source))})
-    for split, counts in report['counts'].items():
-        print(split, sum(counts.values()), flush=True)
-    print('invalid:', len(report['invalid']), 'conflict groups:', len(report['conflicts']),
-          'duplicates:', len(report['duplicates']), flush=True)
-    return report
-
+        counts[split][LABELS[label]] += 1
+        duplicates += len(entries) - 1
+    for split, by_label in counts.items():
+        empty = [name for name, count in by_label.items() if not count]
+        if empty:
+            raise ValueError(f'{split} 清洗后存在空类别：{empty}')
+        print(f'{split}: {sum(by_label.values())} 张，{by_label}', flush=True)
+    print('invalid:', invalid, 'conflict groups:', conflicts, 'duplicates:', duplicates, flush=True)
 
 
 def main():
@@ -64,14 +64,17 @@ def main():
         if not args.source:
             parser.error('--clean 必须指定 --source')
         clean_data(args.source, args.data_dir)
+        if not args.check_duplicates:
+            return
     elif args.source:
         parser.error('--source 必须配合 --clean 使用')
-    from zodiac.data import scan_split
+    from core.dataset import scan_split
     root = project_path(args.data_dir)
-    stats, hashes, duplicates = {}, {}, []
+    hashes, duplicates = {}, []
     for split in ('train', 'valid', 'test'):
-        samples, counts = scan_split(root, split, verify=True)
-        stats[split] = {'total': len(samples), 'classes': counts}
+        samples, counts = scan_split(root, split, verify=not args.clean)
+        if not args.clean:
+            print(f'{split}: {len(samples)} 张，{counts}')
         if args.check_duplicates:
             for path, _ in samples:
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -79,8 +82,6 @@ def main():
                 duplicates.extend({'first': str(other), 'second': str(path)}
                                   for other_split, other in previous if other_split != split)
                 previous.append((split, path))
-    for split, info in stats.items():
-        print(f'{split}: {info["total"]} 张，{info["classes"]}')
     if args.check_duplicates:
         print(f'跨集合重复文件：{len(duplicates)} 对')
     if duplicates:

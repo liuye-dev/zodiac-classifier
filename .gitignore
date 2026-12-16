@@ -1,22 +1,36 @@
+# Python 虚拟环境与缓存
 .venv/
 .venv-gpu/
 __pycache__/
-*.pyc
-.DS_Store
-outputs/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# 编辑器与本地环境变量
+.idea/
+.vscode/
+.env
+.env.local
+
+# 本地数据集，仅保留数据说明
+/datasets/*
+!/datasets/README.md
+
+# 训练输出与 PaddlePaddle 模型文件
+/outputs/*
+!/outputs/README.md
 *.pdparams
 *.pdopt
 *.pdmodel
 *.pdiparams
+*.pdiparams.info
 
-datasets/signs_clean/
-
-# Local VGG preparation records; final deliverables are in docs/.
-/tmp/
-/configs/vgg16-preflight.json
-/docs/vgg16-run-records.csv
-/docs/vgg16-environment.json
-datasets/signs_clean_raw_backup/
-/demo-images/
+# 模型交接压缩包
 /vgg16-model.zip
 /resnet50-for-member-6.zip
+
+# 临时目录与系统文件
+/temp/
+/tmp/
+.DS_Store
+Thumbs.db

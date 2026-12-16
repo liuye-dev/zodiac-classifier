@@ -9,10 +9,9 @@
   "batch_size": 4,
   "num_workers": 0,
   "momentum": 0.9,
-  "output_dir": "outputs/vgg16-07/training-output",
+  "output_dir": "outputs/vgg16-07",
   "optimizer": "momentum",
   "learning_rate": 0.0001,
   "weight_decay": 0.000001,
-  "dropout_probability": 0.4,
-  "reference_run": "vgg16-03"
+  "dropout_probability": 0.4
 }

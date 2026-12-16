@@ -1,7 +1,5 @@
-# 数据集说明
+# 数据目录
 
-## Chinese Zodiac Signs
+原始图片放在 `raw/`，训练和评估默认读取 `signs_clean/`。图片需另行下载。
 
-该数据集源自 Kaggle 平台的 Chinese Zodiac Signs，链接为：[Chinese Zodiac Signs](https://www.kaggle.com/datasets/elderyouth/chinese-zodiac-signs)。
-
-目前已经过初步清洗，排除 3 张坏图、9 张重复图片。命名为 `signs_clean`。
+[下载与清洗](../docs/data/data-cleaning.md) · [类别、划分与预处理](../docs/data/dataset-guide.md)

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>十二生肖识别</title>
+  <link rel="stylesheet" href="/demo.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main>
+    <h1>十二生肖识别</h1>
+    <div class="layout">
+      <div>
+        <input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+        <button id="drop" type="button" aria-label="选择图片或拖放图片">
+          <img id="preview" alt="待识别图片" hidden>
+          <span id="pick">选择图片</span>
+          <span id="hint">或将图片拖到这里</span>
+        </button>
+        <div id="examples" hidden>示例</div>
+      </div>
+      <div id="results" aria-live="polite">
+        <section><h2>ResNet50</h2><div id="resnet50">等待上传</div></section>
+        <section><h2>VGG16</h2><div id="vgg16">等待上传</div></section>
+      </div>
+    </div>
+    <p id="message" role="alert"></p>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const file = byId('file'), drop = byId('drop'), preview = byId('preview');
+    const models = ['resnet50', 'vgg16'];
+    let current;
+
+    function percentage(value) {
+      if (value > 0 && value < 0.00005) return '<0.01%';
+      return (value * 100).toFixed(2) + '%';
+    }
+
+    function render(name, result) {
+      const output = byId(name);
+      output.replaceChildren();
+      if (result.error) {
+        output.textContent = result.error;
+        return;
+      }
+      result.candidates.forEach(({chinese, score}, index) => {
+        const row = document.createElement('div');
+        row.className = index === 0 ? 'winner' : 'other';
+        const label = document.createElement('span');
+        label.textContent = chinese;
+        row.append(label, percentage(score));
+        output.append(row);
+      });
+    }
+
+    async function identify(source) {
+      current?.abort();
+      const controller = current = new AbortController();
+      const {signal} = controller;
+      byId('message').textContent = '';
+      models.forEach(name => byId(name).textContent = '识别中…');
+      URL.revokeObjectURL(preview.src);
+      preview.hidden = true;
+      byId('pick').textContent = '选择图片';
+      try {
+        const image = typeof source === 'string' ? await (await fetch(source, {signal})).blob() : source;
+        if (signal.aborted) return;
+        if (!image) throw Error('请拖入一张本地图片。');
+        if (image.size > 20 * 1024 * 1024) throw Error('请选择不超过 20 MB 的图片。');
+        preview.src = URL.createObjectURL(image);
+        await preview.decode().catch(() => { throw Error('无法打开图片，请重新选择。'); });
+        if (signal.aborted) return;
+        preview.hidden = false;
+        byId('pick').textContent = '更换图片';
+        const response = await fetch('/predict', {method: 'POST', body: image, signal});
+        const result = await response.json();
+        if (signal.aborted) return;
+        if (!response.ok) throw Error(result.error);
+        models.forEach(name => render(name, result[name]));
+      } catch (error) {
+        if (signal.aborted) return;
+        models.forEach(name => byId(name).textContent = '等待上传');
+        byId('message').textContent = error instanceof TypeError || error instanceof SyntaxError
+          ? '无法连接识别服务，请检查启动窗口。' : error.message;
+      }
+    }
+
+    drop.onclick = () => file.click();
+    file.onchange = () => {
+      if (file.files.length) identify(file.files[0]);
+      file.value = '';
+    };
+    window.ondragover = event => {
+      event.preventDefault();
+      drop.classList.add('drag');
+    };
+    window.ondragleave = event => {
+      if (!event.relatedTarget) drop.classList.remove('drag');
+    };
+    window.ondrop = event => {
+      event.preventDefault();
+      drop.classList.remove('drag');
+      identify(event.dataTransfer.files[0]);
+    };
+    fetch('/samples').then(response => response.json()).then(names => {
+      const examples = byId('examples');
+      for (const name of names) {
+        const button = document.createElement('button');
+        const image = document.createElement('img');
+        image.src = '/samples/' + encodeURIComponent(name);
+        image.alt = '示例图片 ' + name;
+        button.append(image);
+        button.onclick = () => identify(image.src);
+        examples.append(button);
+      }
+      examples.hidden = !names.length;
+    });
+  </script>
+</body>
+</html>

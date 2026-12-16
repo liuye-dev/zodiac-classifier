@@ -1,130 +1,97 @@
-# 十二生肖分类
+# 十二生肖图像分类
 
-基于 PaddlePaddle 的十二生肖图像分类，使用 ResNet50 和 VGG16 两种经典卷积网络。
+使用 PaddlePaddle 微调 ResNet50 和 VGG16。输入一张图片后，两种模型分别给出前三个生肖候选及分数。数据说明见[数据集指南](docs/data/dataset-guide.md)，演示步骤见[演示指南](docs/demo/demo-guide.md)。
 
 ## 目录结构
 
 ```text
 zodiac-classifier/
-├── configs/              # 模型与训练配置
-├── datasets/signs_clean/
-│   ├── train/            # 训练集，各含 12 个类别目录
-│   ├── valid/            # 验证集
-│   └── test/             # 测试集
-├── zodiac/               # 数据加载、模型与指标计算
-├── tests/                # 配置、图片、临时权重测试
-├── outputs/              # 训练生成的权重、日志和评估结果
 ├── prepare_data.py       # 数据检查与清洗
-├── train.py              # 模型训练
-├── evaluate.py           # 模型评估
-├── predict.py            # 单图预测
-├── demo.py / demo.html / demo.css  # 本机演示服务和页面
-├── requirements-demo.txt # 界面及基础依赖
-└── requirements.txt      # 命令行基础依赖
+├── train.py              # 训练循环、逐轮验证与权重保存
+├── evaluate.py           # 评估入口
+├── predict.py            # 预测入口
+├── start-demo.sh         # 网页启动
+├── core/                 # PaddlePaddle 分类核心
+│   ├── common.py         # 路径、配置和标签
+│   ├── dataset.py        # 数据集与样本加载
+│   ├── preprocessing.py  # 白底合成、增强与归一化
+│   ├── engine.py         # 验证与测试循环
+│   ├── metrics.py        # 分类指标与混淆矩阵
+│   ├── predictor.py      # 权重加载、缓存与单图预测
+│   └── models/           # 模型构建与分类层
+│       ├── __init__.py   # 统一入口 build_model
+│       ├── resnet50.py   # ResNet50
+│       └── vgg16.py      # VGG16 与 Dropout 设置
+├── demo/                 # 网页服务、static/ 静态资源和 examples/ 示例图
+├── configs/              # 基线配置与 experiments/ 实验配置
+├── datasets/             # raw/ 原图与 signs_clean/ 清洗数据
+├── outputs/              # 本地训练权重、日志与评估结果
+├── docs/                 # 数据、实验、演示与团队文档
+└── requirements.txt      # 训练、推理、测试和网页演示依赖
 ```
 
 ## 快速开始
 
-以下命令均在项目根目录执行。
+在项目根目录执行下列命令。macOS 和 Linux 使用终端，Windows 使用 Git Bash。执行 Python 命令前先激活项目环境。
 
 ### 环境配置
 
-使用 `uv` 配置环境:
+安装 uv 后，在项目根目录执行一次。
 
-```Shell
+```sh
 uv venv --python 3.12
-# macOS
-source .venv/bin/activate
-# Windows
-.venv\Scripts\Activate.ps1
+. .venv/bin/activate  # Windows Git Bash 使用 . .venv/Scripts/activate
 uv pip install -r requirements.txt
 ```
 
-默认使用 CPU。使用 GPU 时，按[飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick)安装对应 GPU 版本，并将训练配置的 `device` 改为 `gpu:0`。
+默认使用 CPU。复现 GPU 实验时，按[飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick)在对应环境中使用 GPU 版 Paddle，并检查配置中的 `device`。
 
-### 本地双模型演示
+### 数据准备
 
-从成员 3、4 获取原始交接包 `resnet50-for-member-6.zip` 和 `vgg16-model.zip`。仓库不含模型权重和演示样例包。以下命令在已激活的 Python 3.12 环境中运行，替换压缩包路径即可。
+按[下载与清洗指南](docs/data/data-cleaning.md)将原始图片放入 `datasets/raw/`。若原图在 `datasets/signs/`，将 `--source` 改为该目录。已有 `datasets/signs_clean/` 时只执行第二条命令。
 
-```bash
-uv pip install -r requirements-demo.txt
-python -m install_resnet "/path/to/resnet50-for-member-6.zip"
-python -m install_vgg "/path/to/vgg16-model.zip"
-python -m tests.check_both
-python -m demo --open
-```
-
-已配置好的 Windows 电脑可直接双击 `start-demo.cmd`。在[本机演示页](http://127.0.0.1:7860/)选择图片、拖入文件或点击示例，自动显示 ResNet50-02 和 VGG16-07 各自的前三名及分数。两组结果独立显示，无置信度筛选。关闭服务时在终端按 Ctrl+C。
-
-单图演示只用本地 CPU 和权重，无需训练集。默认目录为 `outputs/resnet50-02/` 和 `outputs/vgg16-07/training-output/`。详情见[演示指南](docs/demo-guide.md)、[双模型复核记录](docs/dual-integration.md)和[成员 6 答辩稿](docs/member-6-presentation.md)。
-
-### 数据检查与清洗
-
-图片按 `datasets/signs_clean/{train,valid,test}/类别/图片` 存放，类别目录为：
-
-`ratt、ox、tiger、rabbit、dragon、snake、horse、goat、monkey、rooster、dog、pig`。
-
-```bash
+```sh
+python -m prepare_data --clean --source datasets/raw --data-dir datasets/signs_clean
 python -m prepare_data --check-duplicates
 ```
 
-需要从新下载的原始数据重新清洗时，指定源目录和一个尚不存在的目标目录：
-
-```bash
-python -m prepare_data --clean --source "/path/to/raw_signs" --data-dir datasets/signs_clean_v2 --check-duplicates
-```
-
-清洗会排除坏图、完全重复图片和标签冲突图片，优先保留测试集、其次验证集中的重复样本；原始图片不修改，统计和清洗结果仅输出到终端，不生成 JSON 或 CSV 文件。默认使用现有的 `datasets/signs_clean`，训练配置中的 `data_dir` 可切换数据集。
-
 ### 训练
 
-按需选择模型运行。首次加载预训练权重需要联网，每次实验应在配置中设置不同的 `output_dir`。
+选择一份基线配置。首次加载 ImageNet 权重需要联网。重跑时给每次实验指定独立的 `output_dir`。
 
-```bash
+```sh
 python -m train --config configs/resnet50-baseline.json
 python -m train --config configs/vgg16-baseline.json
 ```
 
-### 评估
+训练在 `output_dir` 保存最佳权重 `best.pdparams`、逐轮指标 `history.csv`、最佳轮详情 `best-validation.json`、类别顺序 `labels.json` 和模型结构 `model.txt`。`config.json` 同时记录训练参数、实际读图方式和 Paddle 版本。
 
-训练完成后，加载实验目录中的最佳权重进行评估：
+正式实验配置见 [ResNet50 记录](docs/experiments/resnet50/resnet50-experiments.md)和 [VGG16 记录](docs/experiments/vgg16/vgg16-experiments.md)。
 
-```bash
-# 测试集
-python -m evaluate --run-dir outputs/resnet50-baseline
+### 测试与评估
 
-# 验证集
+将实验目录替换为实际生成的目录。评估程序读取 `config.json` 和 `best.pdparams`，将指标、混淆矩阵和逐图预测保存至 `evaluation-valid/` 或 `evaluation-test/`。
+
+```sh
 python -m evaluate --run-dir outputs/resnet50-baseline --split valid
+python -m evaluate --run-dir outputs/resnet50-baseline --split test
 ```
 
-指标、混淆矩阵和逐图预测结果保存在实验目录的 `evaluation-test/` 或 `evaluation-valid/` 下。
+两份基线配置、评估、预测和网页演示均对透明图片合成白底，原图保持不变。复现旧版评估时加 `--input-profile legacy-rgb-v1`，建议用 `--output-dir` 另存到新目录。见[双模型对照结果](outputs/README.md#白底处理对照)。
 
 ### 单图预测
 
-替换为实际图片路径，输出前三个生肖候选及分数：
-
-```bash
-python -m predict --both --image "demo-images/03-tiger.jpg"
-python -m predict --run-dir outputs/resnet50-02 --image "/path/to/example.jpg"
-python -m predict --run-dir outputs/vgg16-07/training-output --input-profile alpha-white-v1 --image "/path/to/example.png"
+```sh
+python -m predict --run-dir outputs/resnet50-baseline --image "/path/to/image.jpg"
 ```
 
-命令行默认使用 CPU，GPU 环境可追加 `--device gpu:0`。`--input-profile` 仅在需要覆盖配置时使用。VGG16-07 演示方案对透明图使用白底，其他实验按实际预处理设置运行。双模型 JSON 按模型名分组，每组包含 `candidates` 数组或 `error` 字段。单模型直接输出数组。`label`、`chinese`、`score` 分别表示英文标签、中文生肖和 softmax 分数。
+### 双模型演示
 
-### VGG16最终模型
+两种模型分别选用 ResNet50 第 02 组第 5 轮和 VGG16 第 07 组第 10 轮作为最佳权重。将每组配套的 `config.json` 和 `best.pdparams` 放入 `outputs/resnet50-02/` 和 `outputs/vgg16-07/`。演示无需完整训练集。示例图放在 `demo/examples/`，增删后刷新网页即可。同路径替换权重后请重启服务。
 
-已完成9次VGG16独立训练。最终采用07第10轮权重＋白底读取修复，测试Accuracy **93.6364%（618/660）**、macro-F1 **93.6902%**。
-
-在已配置好的GPU环境中训练（已有同编号输出时会拒绝覆盖）：
-
-```bash
-python -m vgg_train_run --run-id vgg16-07 --config configs/experiments/vgg16-07.json
+```sh
+python -m predict --both --image demo/examples/03-tiger.jpg
+./start-demo.sh
 ```
 
-最终单图预测（替换图片路径，权重与config.json须另行获取并保留在对应目录）：
-
-```bash
-python -m vgg_infer predict --run-dir outputs/vgg16-07/training-output --input-profile alpha-white-v1 --image "/path/to/example.jpg" --device cpu
-```
-
-通用入口 `predict.py` 会根据配置中的 `run_id=vgg16-07` 自动启用白底处理。使用 `vgg_infer` 时请按上方命令显式指定白底。交付资料：[模块说明](docs/vgg16-module-overview.md)、[实验对比Excel](docs/vgg16-experiment-comparison.xlsx)、[详细实验记录](docs/vgg16-experiments.md)。原始日志、指标和权重保留在本地outputs中。
+打开[本机演示页](http://127.0.0.1:7860/)，选择或拖入图片。按 Ctrl+C 关闭服务。模型路径和故障处理见[演示指南](docs/demo/demo-guide.md)。
