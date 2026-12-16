@@ -1,6 +1,8 @@
 # 十二生肖图像分类
 
-使用 PaddlePaddle 微调 ResNet50 和 VGG16。输入一张图片后，两种模型分别给出前三个生肖候选及分数。数据说明见[数据集指南](docs/data/dataset-guide.md)，演示步骤见[演示指南](docs/demo/demo-guide.md)。
+使用 PaddlePaddle 微调 ResNet50 和 VGG16。输入一张图片后，两种模型分别给出前三个生肖候选及分数。
+
+[Python 代码导读](docs/code-walkthrough.md) · [数据集指南](docs/data/dataset-guide.md) · [演示指南](docs/demo/demo-guide.md)
 
 ## 目录结构
 
