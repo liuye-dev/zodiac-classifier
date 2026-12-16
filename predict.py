@@ -1,12 +1,18 @@
 """输入单张图片，输出前三个生肖候选和 softmax 分数。"""
 import argparse
 import json
+from io import BytesIO
 from functools import lru_cache
 
 import vgg_infer
 from vgg_preprocessing import PROFILES, ALPHA_WHITE, LEGACY, load_rgb as vgg_rgb
 
 from zodiac.common import CHINESE, LABELS, project_path, read_config, read_json
+
+
+RESNET_FINAL = 'outputs/resnet50-02'
+VGG_FINAL = 'outputs/vgg16-07/training-output'
+DEFAULT_RUNS = {'resnet50': (RESNET_FINAL, None), 'vgg16': (VGG_FINAL, None)}
 
 
 def check_run(run_dir, expected_model=None, profile=None):
@@ -33,13 +39,18 @@ def read_image(path, profile):
     from PIL import Image
     from zodiac.data import load_rgb
 
-    path = project_path(path)
-    if not path.is_file():
-        raise FileNotFoundError(f'找不到图片：{path}')
+    if isinstance(path, bytes):
+        path = BytesIO(path)
+        name = '上传图片'
+    else:
+        path = project_path(path)
+        if not path.is_file():
+            raise FileNotFoundError(f'找不到图片：{path}')
+        name = path.name
     try:
         return load_rgb(path) if profile == LEGACY else vgg_rgb(path, profile=profile)
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
-        raise ValueError(f'无法读取图片，请检查图片格式和完整性：{path.name}') from exc
+        raise ValueError(f'无法读取图片，请检查图片格式和完整性：{name}') from exc
 
 
 def load_model(name, weights, dropout=0.5):
@@ -91,13 +102,35 @@ def predict(run_dir, image, device='cpu', profile=None, expected_model=None):
     return [dict(label=LABELS[i], chinese=CHINESE[i], score=float(scores[i])) for i in top]
 
 
+def predict_both(image, runs=DEFAULT_RUNS, device='cpu'):
+    """同一原图分别按两个实验的设置预测，单个模型失败时保留另一组结果。"""
+    results = {}
+    for name, (directory, profile) in runs.items():
+        try:
+            scores = predict(directory, image, device=device, profile=profile, expected_model=name)
+            results[name] = {'candidates': scores}
+        except (OSError, ValueError, RuntimeError) as exc:
+            results[name] = {'error': str(exc)}
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run-dir', required=True, help='含 config.json 和 best.pdparams 的实验目录')
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--both', action='store_true', help='同时使用 ResNet50-02 和 VGG16-07')
+    mode.add_argument('--run-dir', help='含 config.json 和 best.pdparams 的实验目录')
     parser.add_argument('--image', required=True, help='待预测图片路径')
     parser.add_argument('--device', default='cpu', help='默认 cpu，可指定 gpu:0')
     parser.add_argument('--input-profile', choices=PROFILES, help='覆盖实验配置中的图片读取方式')
     args = parser.parse_args()
+    if args.both:
+        if args.input_profile:
+            parser.error('--both 使用各模型的默认预处理，请勿指定 --input-profile')
+        result = predict_both(args.image, device=args.device)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if any('error' in item for item in result.values()):
+            raise SystemExit(1)
+        return
     try:
         result = predict(args.run_dir, args.image, args.device, args.input_profile)
     except (OSError, ValueError, RuntimeError) as exc:
