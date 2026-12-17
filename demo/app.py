@@ -2,11 +2,13 @@
 
 import argparse
 import asyncio
+import os
 import random
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from io import BytesIO
+from pathlib import Path
 
 import uvicorn
 from PIL import Image
@@ -27,6 +29,19 @@ SPLITS = ('train', 'valid', 'test')
 IMAGE_TYPES = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
 
 
+def image_names(folder):
+    # 使用目录项自带的文件类型，避免每次换组都逐张读取文件属性。
+    if not folder.is_dir() or folder.is_symlink():
+        return
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False):
+                for name in image_names(folder / entry.name):
+                    yield f'{entry.name}/{name}'
+            elif entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.lower() in IMAGE_TYPES:
+                yield entry.name
+
+
 def review(request):
     split = request.path_params['split']
     if split not in SPLITS:
@@ -36,10 +51,7 @@ def review(request):
     rows = []
     for label, chinese in zip(LABELS, CHINESE):
         folder = DATASET / split / label
-        files = [
-            path.relative_to(folder).as_posix() for path in folder.rglob('*')
-            if path.suffix.lower() in IMAGE_TYPES and path.is_file() and not path.is_symlink()
-        ]
+        files = list(image_names(folder))
         rows.append({
             'label': label, 'chinese': chinese,
             'images': random.sample(files, min(3, len(files))),
@@ -52,7 +64,10 @@ def review_image(request):
     if params['split'] not in SPLITS or params['label'] not in LABELS:
         raise HTTPException(404)
     folder = DATASET / params['split'] / params['label']
-    path = (folder / params['name']).resolve()
+    name = Path(params['name'])
+    if name.anchor or '..' in name.parts or name.suffix.lower() not in IMAGE_TYPES:
+        raise HTTPException(404)
+    path = (folder / name).resolve()
     if not path.is_relative_to(folder) or path.suffix.lower() not in IMAGE_TYPES or not path.is_file():
         raise HTTPException(404)
     return FileResponse(path)
