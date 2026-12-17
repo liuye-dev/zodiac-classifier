@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>十二生肖 · 数据集抽查</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/review.css">
+  <script defer src="/review.js"></script>
+</head>
+<body>
+  <header>
+    <h1>数据集抽查</h1>
+    <select id="split" aria-label="数据集">
+      <option value="train">训练集</option>
+      <option value="valid">验证集</option>
+      <option value="test">测试集</option>
+    </select>
+    <button id="shuffle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+      换一组
+    </button>
+    <button id="show" disabled>展示所选 0/12</button>
+    <a href="/">返回识别 →</a>
+  </header>
+  <p id="status" role="status"></p>
+  <main id="gallery" aria-live="polite"></main>
+  <nav aria-label="生肖分页" hidden>
+    <button id="prev">← 上一页</button>
+    <div id="pages"></div>
+    <button id="next">下一页 →</button>
+  </nav>
+  <template id="sample">
+    <div class="sample">
+      <button class="pick">
+        <img alt="">
+      </button>
+      <button class="zoom" title="放大图片">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>
+        </svg>
+      </button>
+    </div>
+  </template>
+  <dialog aria-labelledby="caption">
+    <div>
+      <strong id="caption"></strong>
+      <button id="close">关闭 ×</button>
+    </div>
+    <img alt="">
+  </dialog>
+</body>
+</html>
