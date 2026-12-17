@@ -6,7 +6,9 @@ body {
   font: 500 clamp(22px, 2.2vw, 42px)/1.35 Arial, "Microsoft YaHei", sans-serif;
 }
 main { width: 90%; max-width: 1800px; margin: 4vh auto; }
-h1 { margin: 0 0 4vh; font-size: clamp(40px, 4vw, 78px); }
+.demo-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 4vh; }
+.demo-header a { color: inherit; text-underline-offset: .2em; }
+h1 { margin: 0; font-size: clamp(40px, 4vw, 78px); }
 .layout { display: grid; grid-template-columns: 45% 1fr; gap: 6vw; }
 button { font: inherit; background: white; color: black; cursor: pointer; padding: 0; }
 button:focus-visible { outline: 4px solid black; outline-offset: 5px; }

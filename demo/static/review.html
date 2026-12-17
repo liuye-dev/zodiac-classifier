@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>十二生肖 · 数据集抽查</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/review.css">
+  <script defer src="/review.js"></script>
+</head>
+<body>
+  <header>
+    <h1>数据集抽查</h1>
+    <select id="split" aria-label="数据集">
+      <option value="train">训练集</option>
+      <option value="valid">验证集</option>
+      <option value="test">测试集</option>
+    </select>
+    <button id="shuffle">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+      换一组
+    </button>
+    <a href="/">返回识别 →</a>
+    <p id="status" role="status"></p>
+  </header>
+  <main id="gallery"></main>
+  <dialog aria-labelledby="caption">
+    <div>
+      <strong id="caption"></strong>
+      <button id="close">关闭 ×</button>
+    </div>
+    <img alt="">
+  </dialog>
+</body>
+</html>
