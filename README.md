@@ -97,3 +97,7 @@ python -m predict --both --image demo/examples/03-tiger.jpg
 ```
 
 打开[本机演示页](http://127.0.0.1:7860/)，选择或拖入图片。按 Ctrl+C 关闭服务。模型路径和故障处理见[演示指南](docs/demo/demo-guide.md)。
+
+### 数据集抽查
+
+同一服务启动后，打开[数据集抽查页](http://127.0.0.1:7860/review.html)。页面从本机 `datasets/signs_clean/` 随机抽图，每个生肖三张。默认使用训练集，也可切换到验证集或测试集。抽查无需模型权重，操作见[课堂抽查说明](docs/demo/demo-guide.md#课堂抽查)。
