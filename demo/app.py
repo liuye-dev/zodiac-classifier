@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import random
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -10,17 +11,51 @@ from io import BytesIO
 import uvicorn
 from PIL import Image
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse
+from starlette.exceptions import HTTPException
+from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from core.common import ROOT
+from core.common import CHINESE, LABELS, ROOT
 from core.predictor import DEFAULT_RUNS, predict_both
 from core.preprocessing import PROFILES
 
 MAX_BYTES = 20 * 1024 * 1024
 EXAMPLES = ROOT / 'demo/examples'
+DATASET = ROOT / 'datasets/signs_clean'
+SPLITS = ('train', 'valid', 'test')
 IMAGE_TYPES = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
+
+
+def review(request):
+    split = request.path_params['split']
+    if split not in SPLITS:
+        raise HTTPException(404)
+
+    # 一次抽完十二类，前端翻页时保留同一批样本和选择。
+    rows = []
+    for label, chinese in zip(LABELS, CHINESE):
+        folder = DATASET / split / label
+        files = [
+            path.relative_to(folder).as_posix() for path in folder.rglob('*')
+            if path.suffix.lower() in IMAGE_TYPES and path.is_file() and not path.is_symlink()
+        ]
+        rows.append({
+            'label': label, 'chinese': chinese,
+            'images': random.sample(files, min(3, len(files))),
+        })
+    return JSONResponse(rows, headers={'Cache-Control': 'no-store'})
+
+
+def review_image(request):
+    params = request.path_params
+    if params['split'] not in SPLITS or params['label'] not in LABELS:
+        raise HTTPException(404)
+    folder = DATASET / params['split'] / params['label']
+    path = (folder / params['name']).resolve()
+    if not path.is_relative_to(folder) or path.suffix.lower() not in IMAGE_TYPES or not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path)
 
 
 def classify(data, runs, profile=None):
@@ -67,6 +102,8 @@ def build_demo(runs=DEFAULT_RUNS, profile=None):
     routes = [
         Route('/predict', upload, methods=['POST']),
         Route('/samples', samples),
+        Route('/review/{split}', review),
+        Route('/review/{split}/{label}/{name:path}', review_image),
     ]
     if EXAMPLES.is_dir():
         routes.append(Mount('/samples', app=StaticFiles(directory=EXAMPLES)))
