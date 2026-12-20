@@ -32,19 +32,14 @@ zodiac-classifier/
 ├── prepare_data.py       # 数据检查与清洗
 ├── train.py              # 训练循环、逐轮验证与权重保存
 ├── evaluate.py           # 评估入口
-├── predict.py            # 预测入口
 ├── start-demo.sh         # 网页启动
 ├── core/                 # PaddlePaddle 分类核心
-│   ├── common.py         # 路径、配置和标签
+│   ├── common.py         # 路径、配置、标签与实验目录检查
 │   ├── dataset.py        # 数据集与样本加载
 │   ├── preprocessing.py  # RGB 转换、增强与归一化
-│   ├── engine.py         # 验证与测试循环
-│   ├── metrics.py        # 分类指标与混淆矩阵
-│   ├── predictor.py      # 权重加载、缓存与单图预测
-│   └── models/           # 模型构建与分类层
-│       ├── __init__.py   # 统一入口 build_model
-│       ├── resnet50.py   # ResNet50
-│       └── vgg16.py      # VGG16 与 Dropout 设置
+│   ├── evaluation.py     # 模型评估、指标计算与结果导出
+│   ├── predictor.py      # 网页端双模型预测与缓存
+│   └── models.py         # 网络构建与权重加载
 ├── demo/                 # 网页服务、static/ 静态资源和 examples/ 示例图
 ├── configs/              # 基线配置与 experiments/ 实验配置
 ├── datasets/             # signs/ 原图与 signs_clean/ 清洗数据

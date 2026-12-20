@@ -1,16 +1,31 @@
-"""预处理功能。"""
+"""读取图片并构建训练、评估与预测共用的图像变换。"""
+
+from io import BytesIO
+from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from .common import project_path
+
 
 def load_rgb(path):
-    """
-    按 EXIF 校正方向，直接转换为三通道 RGB 图片。
-    EXIF（可交换图像文件格式）是用于在图像文件中存储元数据的标准。
-    根据 EXIF 中记录的方向信息，自动校正图片方向。
-    """
-    with Image.open(path) as source:
-        return ImageOps.exif_transpose(source).convert("RGB")
+    """读取本地文件或上传数据，按 EXIF 校正方向并转换为 RGB。"""
+    if isinstance(path, bytes):
+        path = BytesIO(path)
+        name = "上传图片"
+    elif isinstance(path, (str, Path)):
+        path = project_path(path)
+        name = path.name
+    else:
+        name = "图片流"
+
+    try:
+        with Image.open(path) as source:
+            return ImageOps.exif_transpose(source).convert("RGB")
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(f"找不到图片：{path}") from exc
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ValueError(f"无法读取图片，请检查图片格式和完整性：{name}") from exc
 
 
 def build_transform(training=False, image_size=224):
@@ -41,4 +56,4 @@ def build_transform(training=False, image_size=224):
             std=[0.229, 0.224, 0.225],
         )  # 按通道标准化。
     )
-    return T.Compose(steps)
+    return T.Compose(steps)  # 对图像施加变换的 Pipeline

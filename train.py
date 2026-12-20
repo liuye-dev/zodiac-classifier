@@ -72,8 +72,8 @@ def train(cfg):
     import paddle
 
     from core.dataset import ZodiacDataset
-    from core.engine import evaluate
-    from core.models import build_model
+    from core.evaluation import evaluate
+    from core.models import load_model
 
     # 在创建数据加载器和初始化分类层之前固定随机种子。
     paddle.set_device(cfg['device'])
@@ -102,7 +102,7 @@ def train(cfg):
     train_loader = paddle.io.DataLoader(train_data, shuffle=True, **loader_options)
     valid_loader = paddle.io.DataLoader(valid_data, shuffle=False, **loader_options)
 
-    model = build_model(
+    model = load_model(
         cfg['model'],
         pretrained=cfg['pretrained'],
         dropout=cfg.get('dropout_probability', 0.5),

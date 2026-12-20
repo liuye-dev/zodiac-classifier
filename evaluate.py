@@ -4,8 +4,7 @@ import argparse
 import csv
 import hashlib
 
-from core.common import LABELS, project_path, save_json
-from core.predictor import check_run, load_model
+from core.common import LABELS, check_run, project_path, save_json
 
 
 def main():
@@ -20,8 +19,8 @@ def main():
     import paddle
 
     from core.dataset import ZodiacDataset
-    from core.engine import evaluate
-    from core.metrics import save_metrics
+    from core.evaluation import evaluate, save_metrics
+    from core.models import load_model
 
     run_dir = project_path(args.run_dir)
     cfg, weights = check_run(run_dir, task='evaluate')
@@ -46,7 +45,11 @@ def main():
         num_workers=cfg['num_workers'],
     )
 
-    model = load_model(cfg['model'], weights, cfg.get('dropout_probability', 0.5))
+    model = load_model(
+        cfg['model'],
+        weights=weights,
+        dropout=cfg.get('dropout_probability', 0.5),
+    )
     report, truth, predicted = evaluate(model, loader)
 
     # 记录权重摘要，便于复核评估使用的模型。

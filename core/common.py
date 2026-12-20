@@ -135,3 +135,25 @@ def save_json(path, data):
     path = project_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def check_run(run_dir, *, task="predict", expected_model=None):
+    """校验模型类型、类别顺序和权重路径。"""
+    directory = project_path(run_dir)
+    cfg = read_config(directory / "config.json", task=task)
+    if expected_model and cfg["model"] != expected_model:
+        raise ValueError(
+            f"所选目录需要 {expected_model}，实际配置为 {cfg['model']}：{directory}"
+        )
+
+    # 相同维度的分类层也可能使用不同的类别顺序。
+    labels = directory / "labels.json"
+    if labels.exists() and read_json(labels) != LABELS:
+        raise ValueError(f"类别顺序与项目不一致，请核对 {labels}")
+
+    weights = directory / "best.pdparams"
+    if not weights.is_file() or not weights.stat().st_size:
+        raise FileNotFoundError(
+            f"缺少有效权重：{weights}，请放入与 config.json 同次训练的文件"
+        )
+    return cfg, weights
