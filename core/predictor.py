@@ -4,7 +4,7 @@ from functools import lru_cache
 from io import BytesIO
 
 from .common import LABELS_CHINESE, LABELS, project_path, read_config, read_json
-from .preprocessing import build_transform, input_profile, load_rgb
+from .preprocessing import build_transform, load_rgb
 
 DEFAULT_RUNS = {
     "resnet50": "outputs/resnet50-02",
@@ -12,8 +12,8 @@ DEFAULT_RUNS = {
 }
 
 
-def check_run(run_dir, *, task="predict", expected_model=None, profile=None):
-    """校验模型类型、类别顺序和权重路径，并确定本次读图方式。"""
+def check_run(run_dir, *, task="predict", expected_model=None):
+    """校验模型类型、类别顺序和权重路径。"""
     directory = project_path(run_dir)
     cfg = read_config(directory / "config.json", task=task)
     if expected_model and cfg["model"] != expected_model:
@@ -26,23 +26,16 @@ def check_run(run_dir, *, task="predict", expected_model=None, profile=None):
     if labels.exists() and read_json(labels) != LABELS:
         raise ValueError(f"类别顺序与项目不一致，请核对 {labels}")
 
-    profile = input_profile(cfg, inference=True, override=profile)
-
-    # 旧版本单独保存训练预处理信息。
-    metadata = directory / "input-preprocessing.json"
-    if metadata.exists() and read_json(metadata).get("profile") != input_profile(cfg):
-        raise ValueError("训练预处理记录与配置不一致")
-
     weights = directory / "best.pdparams"
     if not weights.is_file() or not weights.stat().st_size:
         raise FileNotFoundError(
             f"缺少有效权重：{weights}，请放入与 config.json 同次训练的文件"
         )
-    return cfg, weights, profile
+    return cfg, weights
 
 
-def read_image(path, profile):
-    """从文件或上传数据读取图片，按指定方案转换为 RGB。"""
+def read_image(path):
+    """从文件或上传数据读取图片，转换为 RGB。"""
     from PIL import Image
 
     if isinstance(path, bytes):
@@ -55,7 +48,7 @@ def read_image(path, profile):
         name = path.name
 
     try:
-        return load_rgb(path, profile)
+        return load_rgb(path)
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ValueError(f"无法读取图片，请检查图片格式和完整性：{name}") from exc
 
@@ -89,7 +82,7 @@ def cached_model(name, weights, dropout, device):
     return load_model(name, weights, dropout)
 
 
-def prepare_input(image, profile, device, image_size):
+def prepare_input(image, device, image_size):
     """设置推理设备，将单张图片转换为带批次维度的输入张量。"""
     import paddle
 
@@ -98,7 +91,7 @@ def prepare_input(image, profile, device, image_size):
     except (ValueError, RuntimeError, AssertionError) as exc:
         raise ValueError(f"无法使用设备 {device}，请尝试 --device cpu") from exc
 
-    rgb = read_image(image, profile)
+    rgb = read_image(image)
     transform = build_transform(training=False, image_size=image_size)
 
     # 补上批次维度，将单张图片从 [3, H, W] 转成 [1, 3, H, W]。
@@ -126,28 +119,26 @@ def top_three(cfg, weights, tensor, device):
     ]
 
 
-def predict(run_dir, image, device="cpu", profile=None):
+def predict(run_dir, image, device="cpu"):
     """使用指定实验的配置和权重预测单张图片。"""
-    cfg, weights, profile = check_run(run_dir, profile=profile)
-    tensor = prepare_input(image, profile, device, cfg["image_size"])
+    cfg, weights = check_run(run_dir)
+    tensor = prepare_input(image, device, cfg["image_size"])
     return top_three(cfg, weights, tensor, device)
 
 
-def predict_both(image, runs=DEFAULT_RUNS, device="cpu", profile=None):
-    """两种模型共用同一份 224×224 输入，分别返回预测或错误。"""
+def predict_both(image, runs=DEFAULT_RUNS, device="cpu"):
+    """两个模型共用同一份 224×224 输入，分别返回预测结果或错误。"""
     results = {}
     tensor = None
 
     for name, directory in runs.items():
         try:
-            cfg, weights, mode = check_run(
-                directory, expected_model=name, profile=profile
-            )
-
-            # 首个可用模型负责准备输入，另一个模型直接复用张量。
+            cfg, weights = check_run(directory, expected_model=name)
             if tensor is None:
-                tensor = prepare_input(image, mode, device, cfg["image_size"])
-            results[name] = {"candidates": top_three(cfg, weights, tensor, device)}
+                tensor = prepare_input(image, device, cfg["image_size"])
+
+            candidates = top_three(cfg, weights, tensor, device)
+            results[name] = {"candidates": candidates}
         except (OSError, ValueError, RuntimeError) as exc:
             results[name] = {"error": str(exc)}
 

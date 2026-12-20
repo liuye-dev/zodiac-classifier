@@ -1,10 +1,11 @@
-"""提供准备数据功能：清洗原始数据集，以及检查清洗后的数据集。"""
+"""准备数据功能：清洗原始数据集，以及检查清洗后的数据集。"""
 
 import argparse
 import hashlib
 import os
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
+from itertools import combinations
 
 from core.common import LABELS, project_path
 
@@ -46,115 +47,114 @@ def parse_args():
     return args
 
 
-def file_hash(path):
-    """按文件内容计算 SHA-256，文件名和所在目录不影响结果。"""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def group_images(root):
+    """检查目录，按文件内容分组，单独记录无法解码的图片。"""
+    from core.dataset import build_dataset
+    from core.preprocessing import load_rgb
+
+    groups = defaultdict(list)
+    unreadable = []
+
+    # 同类重复保留第一张，优先级为 test、valid、train。
+    for split in ("test", "valid", "train"):
+        folder = root / split
+        if not folder.is_dir():
+            raise FileNotFoundError(f"缺少数据目录：{folder}")
+
+        for path in folder.iterdir():
+            if (
+                path.is_dir()
+                and not path.name.startswith(".")
+                and path.name not in LABELS
+            ):
+                raise ValueError(f"未知类别目录：{path}")
+
+        for path, label in build_dataset(root, split):
+            try:
+                load_rgb(path)
+            except Exception:
+                unreadable.append(path)
+                continue
+
+            digest = hashlib.sha256(path.read_bytes()).digest()
+            groups[digest].append((split, path, LABELS[label]))
+
+    return groups.values(), unreadable
 
 
 def clean_data(source, destination):
-    """保留原始划分，排除标签冲突和重复图片，写入新目录。"""
+    """剔除坏图、标签冲突和同类重复，按原划分保存剩余图片。"""
     source = project_path(source).resolve()
     destination = project_path(destination).resolve()
-
-    if source == destination or source in destination.parents:
+    if destination == source or source in destination.parents:
         raise ValueError("清洗目标不能等于源目录或位于源目录内部")
     if destination.exists():
         raise FileExistsError(f"目标已存在：{destination}")
 
-    # 先扫描全部集合，再决定每组保留哪一张，避免漏掉跨集合的标签冲突。
-    groups, invalid = group_images(source)
+    groups, unreadable = group_images(source)
+    kept = []
+    conflicts = duplicates = 0
 
-    # 输出目录沿用原来的集合和类别结构。
-    counts = {}
-    for split in SPLITS:
-        counts[split] = dict.fromkeys(LABELS, 0)
-        for name in LABELS:
-            (destination / split / name).mkdir(parents=True, exist_ok=True)
-
-    conflict_groups = 0
-    duplicates = 0
-
-    for entries in groups.values():
-        # 同一张图对应多个生肖时，无法确定正确标签，整组排除。
-        labels = {label for _, _, label in entries}
-        if len(labels) > 1:
-            conflict_groups += 1
+    for entries in groups:
+        if len({name for _, _, name in entries}) > 1:
+            conflicts += 1
             continue
 
-        split, path, label = entries[0]
-        target = destination / path.relative_to(source)
+        kept.append(entries[0])
+        duplicates += len(entries) - 1
 
-        # 优先创建硬链接以节省空间，跨文件系统等情况下改用复制。
+    # 先确认筛选结果完整，避免留下缺少类别的输出目录。
+    present = {(split, name) for split, _, name in kept}
+    for split in SPLITS:
+        for name in LABELS:
+            if (split, name) not in present:
+                raise ValueError(f"清洗后没有有效图片：{split}/{name}")
+
+    for _, path, _ in kept:
+        target = destination / path.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
         try:
             os.link(path, target)
         except OSError:
             shutil.copy2(path, target)
 
-        counts[split][LABELS[label]] += 1
-        duplicates += len(entries) - 1
-
-    for split, by_label in counts.items():
-        empty = [name for name, count in by_label.items() if count == 0]
-        if empty:
-            raise ValueError(f"{split} 清洗后存在空类别：{empty}")
-
-    kept = sum(sum(by_label.values()) for by_label in counts.values())
     print(
-        f"损坏图片：{invalid} 张，标签冲突：{conflict_groups} 组，同类重复：{duplicates} 张"
+        f"损坏图片：{len(unreadable)} 张，标签冲突：{conflicts} 组，同类重复：{duplicates} 张"
     )
-    print(f"保留图片：{kept} 张，输出目录：{destination}")
-
-
-def group_images(source):
-    """跳过无法解码的图片，将内容相同的文件归为一组。"""
-    from core.dataset import scan_split
-    from core.preprocessing import load_rgb
-
-    groups = defaultdict(list)
-    invalid = 0
-
-    # 同类重复只保留组内第一张，优先保留测试集，其次是验证集。
-    for split in ("test", "valid", "train"):
-        samples, _ = scan_split(source, split)
-
-        for path, label in samples:
-            try:
-                load_rgb(path).load()
-            except Exception:
-                invalid += 1
-                continue
-
-            groups[file_hash(path)].append((split, path, label))
-
-    return groups, invalid
+    print(f"保留图片：{len(kept)} 张，输出目录：{destination}")
 
 
 def check_data(target):
-    """只读检查各集合的目录、图片可读性和跨集合重复。"""
-    from core.dataset import scan_split
+    """只读统计各类样本，报告损坏图片、空类别和跨集合重复。"""
+    groups, unreadable = group_images(project_path(target))
+    counts = {split: Counter() for split in SPLITS}
+    duplicates = 0
 
-    root = project_path(target)
-    counts = {}
-    seen = defaultdict(list)
-    duplicate_pairs = []
+    for path in unreadable:
+        print(f"无法读取图片：{path}")
 
-    for split in SPLITS:
-        samples, counts[split] = scan_split(root, split, verify=True)
+    for entries in groups:
+        for split, _, name in entries:
+            counts[split][name] += 1
 
-        # 只有同一文件出现在不同集合时，才计为跨集合重复。
-        for path, _ in samples:
-            previous = seen[file_hash(path)]
-            for other_split, other_path in previous:
-                if other_split != split:
-                    duplicate_pairs.append((other_path, path))
-            previous.append((split, path))
+        # 同组文件内容完全相同，只报告分属不同集合的文件对。
+        for (split_a, first, _), (split_b, second, _) in combinations(entries, 2):
+            if split_a != split_b:
+                print(f"重复：{first} <-> {second}")
+                duplicates += 1
 
     print_counts(counts)
-    print(f"跨集合重复文件：{len(duplicate_pairs)} 对")
-    if duplicate_pairs:
-        for first, second in duplicate_pairs:
-            print(f"重复：{first} <-> {second}")
-        raise SystemExit("发现跨集合重复文件，请人工处理后再训练。")
+    print(f"跨集合重复文件：{duplicates} 对")
+    empty = [
+        f"{split}/{name}"
+        for split in SPLITS
+        for name in LABELS
+        if counts[split][name] == 0
+    ]
+    if empty:
+        print("缺失或没有有效图片的类别：" + ", ".join(empty))
+    if unreadable or empty or duplicates:
+        raise SystemExit("数据检查未通过，请处理上述问题后再训练。")
 
 
 def print_counts(counts):

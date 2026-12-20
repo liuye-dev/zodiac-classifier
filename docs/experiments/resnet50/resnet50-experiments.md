@@ -74,7 +74,7 @@ optimizer.clear_grad()
 
 六组均核对了配置、代码与预训练文件哈希、标签和样本数量、十轮有限数值、标准输出和最佳记录的一致性及权重文件存在性。运行时出现 cuDNN 兼容提示、BatchNorm 提示和透明调色板图片警告，原文保存在 stderr.log。未改公共代码或透明图处理。
 
-使用 `python -m evaluate --run-dir outputs/resnet50-02 --split valid --input-profile legacy-rgb-v1` 重新加载 02 的最佳权重，指标、损失与混淆矩阵均与保存记录一致。23 张错例中，龙的召回率最低（49/54），其中 2 张判为鼠、2 张判为蛇。可先对照原图检查这几例，尚不能断定误判原因。
+使用 `python -m evaluate --run-dir outputs/resnet50-02 --split valid` 重新加载 02 的最佳权重，指标、损失与混淆矩阵均与保存记录一致。23 张错例中，龙的召回率最低（49/54），其中 2 张判为鼠、2 张判为蛇。可先对照原图检查这几例，尚不能断定误判原因。
 
 ## 团队交接
 

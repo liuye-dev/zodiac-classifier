@@ -1,7 +1,6 @@
 {
   "model": "vgg16",
   "pretrained": true,
-  "input_profile": "alpha-white-v1",
   "data_dir": "datasets/signs_clean",
   "output_dir": "outputs/vgg16-baseline",
   "device": "cpu",

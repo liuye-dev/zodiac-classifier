@@ -1,64 +1,44 @@
-"""训练、评估和单图预测共用的图片读取与变换。"""
+"""预处理功能。"""
 
 from PIL import Image, ImageOps
 
-LEGACY = 'legacy-rgb-v1'
-ALPHA_WHITE = 'alpha-white-v1'
-PROFILES = (LEGACY, ALPHA_WHITE)
 
-
-def input_profile(cfg, *, inference=False, override=None):
-    """训练和轮内验证遵循实验配置，独立评估和预测默认合成白底。"""
-    if inference:
-        profile = override or ALPHA_WHITE
-    else:
-        # 早期实验直接转 RGB，当时的配置没有记录读图方式。
-        profile = cfg.get('input_profile', LEGACY)
-
-    if profile not in PROFILES:
-        raise ValueError(f'未知图片读取方式：{profile}')
-    return profile
-
-
-def load_rgb(path, profile=ALPHA_WHITE):
-    """按 EXIF 校正方向，返回三通道 RGB 图片。"""
+def load_rgb(path):
+    """
+    按 EXIF 校正方向，直接转换为三通道 RGB 图片。
+    EXIF（可交换图像文件格式）是用于在图像文件中存储元数据的标准。
+    根据 EXIF 中记录的方向信息，自动校正图片方向。
+    """
     with Image.open(path) as source:
-        image = ImageOps.exif_transpose(source)
-
-        # 透明度可能来自 Alpha 通道，也可能由调色板中的透明色指定。
-        # 先合成白底再转 RGB，避免原本透明的区域露出隐藏底色。
-        if profile == ALPHA_WHITE and ('A' in image.getbands() or 'transparency' in image.info):
-            rgba = image.convert('RGBA')
-            background = Image.new('RGBA', rgba.size, 'white')
-            return Image.alpha_composite(background, rgba).convert('RGB')
-
-        return image.convert('RGB')
+        return ImageOps.exif_transpose(source).convert("RGB")
 
 
 def build_transform(training=False, image_size=224):
-    """生成训练或评估所需的变换，输出形状为 [通道, 高度, 宽度]。"""
+    """生成训练或评估所需的变换，输出形状为 [C, H, W]。"""
     from paddle.vision import transforms as T
 
     if training:
-        # 随机改变主体的大小、位置和颜色，增加训练样本的多样性。
+        # 训练时随机改变主体的大小、位置和颜色，增加训练样本的多样性。
         steps = [
-            T.RandomResizedCrop(image_size),
-            T.RandomHorizontalFlip(0.5),
-            T.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
+            T.RandomResizedCrop(image_size),  # 随机裁剪并缩放。
+            T.RandomHorizontalFlip(0.5),  # 随机水平翻转，0.5 概率。
+            T.ColorJitter(
+                brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1
+            ),  # 随机颜色扰动，分别是亮度、对比度、饱和度、色调，增强模型对光照、色彩和拍摄环境变化的适应能力。
         ]
     else:
         # 验证、测试和预测使用同一套固定裁剪，便于比较不同模型。
         steps = [
-            T.Resize(256),
-            T.CenterCrop(image_size),
+            T.Resize(256),  # 短边缩放至 256 像素，高宽比不变。
+            T.CenterCrop(image_size),  # 中心剪裁为 224。
         ]
 
-    # 使用 ImageNet 的 RGB 通道均值和标准差，与预训练模型的输入约定一致。
-    steps.append(T.ToTensor())
+    # 使用 ImageNet 的 RGB 通道均值和标准差，进行标准化。
+    steps.append(T.ToTensor())  # 转为 Tensor 并归一化，x = x / 255。
     steps.append(
         T.Normalize(
             mean=[0.485, 0.456, 0.406],
             std=[0.229, 0.224, 0.225],
-        )
+        )  # 按通道标准化。
     )
     return T.Compose(steps)

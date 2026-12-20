@@ -37,7 +37,7 @@ zodiac-classifier/
 ├── core/                 # PaddlePaddle 分类核心
 │   ├── common.py         # 路径、配置和标签
 │   ├── dataset.py        # 数据集与样本加载
-│   ├── preprocessing.py  # 白底合成、增强与归一化
+│   ├── preprocessing.py  # RGB 转换、增强与归一化
 │   ├── engine.py         # 验证与测试循环
 │   ├── metrics.py        # 分类指标与混淆矩阵
 │   ├── predictor.py      # 权重加载、缓存与单图预测

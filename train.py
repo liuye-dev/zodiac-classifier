@@ -74,10 +74,8 @@ def train(cfg):
     from core.dataset import ZodiacDataset
     from core.engine import evaluate
     from core.models import build_model
-    from core.preprocessing import input_profile
 
     # 在创建数据加载器和初始化分类层之前固定随机种子。
-    profile = input_profile(cfg)
     paddle.set_device(cfg['device'])
     random.seed(cfg['seed'])
     np.random.seed(cfg['seed'])
@@ -89,14 +87,14 @@ def train(cfg):
         raise FileExistsError(f'输出目录非空，请为本次实验配置新的 output_dir：{out}')
     out.mkdir(parents=True, exist_ok=True)
 
-    run_config = {**cfg, 'input_profile': profile, 'paddle_version': paddle.__version__}
+    run_config = {**cfg, 'paddle_version': paddle.__version__}
     save_json(out / 'config.json', run_config)
     save_json(out / 'labels.json', LABELS)
 
     # 两个集合共用读图方式，只有训练集启用随机增强和打乱顺序。
     root = project_path(cfg['data_dir'])
-    train_data = ZodiacDataset(root, 'train', cfg['image_size'], profile)
-    valid_data = ZodiacDataset(root, 'valid', cfg['image_size'], profile)
+    train_data = ZodiacDataset(root, 'train', cfg['image_size'])
+    valid_data = ZodiacDataset(root, 'valid', cfg['image_size'])
     loader_options = {
         'batch_size': cfg['batch_size'],
         'num_workers': cfg['num_workers'],

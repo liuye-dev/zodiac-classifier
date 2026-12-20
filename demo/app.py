@@ -20,7 +20,6 @@ from starlette.staticfiles import StaticFiles
 
 from core.common import LABELS_CHINESE, LABELS, ROOT
 from core.predictor import DEFAULT_RUNS, predict_both
-from core.preprocessing import PROFILES
 
 MAX_BYTES = 20 * 1024 * 1024
 EXAMPLES = ROOT / "demo/examples"
@@ -86,7 +85,7 @@ def review_image(request):
     return FileResponse(path)
 
 
-def classify(data, runs, profile=None):
+def classify(data, runs):
     """校验上传图片的格式、尺寸和完整性，再调用两个模型分类。"""
     try:
         with Image.open(BytesIO(data), formats=("JPEG", "PNG", "WEBP", "BMP")) as image:
@@ -98,10 +97,10 @@ def classify(data, runs, profile=None):
             "error": "图片无法读取或尺寸过大，请换一张 JPG、PNG、WebP 或 BMP 图片。"
         }
 
-    return predict_both(data, runs, profile=profile)
+    return predict_both(data, runs)
 
 
-def build_demo(runs=DEFAULT_RUNS, profile=None):
+def build_demo(runs=DEFAULT_RUNS):
     """创建演示应用，注册预测、样本抽查和静态资源路由。"""
     @asynccontextmanager
     async def lifespan(app):
@@ -127,7 +126,6 @@ def build_demo(runs=DEFAULT_RUNS, profile=None):
             classify,
             bytes(data),
             runs,
-            profile,
         )
         return JSONResponse(result, status_code=400 if "error" in result else 200)
 
@@ -163,13 +161,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resnet-dir", default=DEFAULT_RUNS["resnet50"])
     parser.add_argument("--vgg-dir", default=DEFAULT_RUNS["vgg16"])
-    parser.add_argument("--input-profile", choices=PROFILES)
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--open", action="store_true", help="自动打开浏览器")
     args = parser.parse_args()
 
     runs = {"resnet50": args.resnet_dir, "vgg16": args.vgg_dir}
-    app = build_demo(runs, args.input_profile)
+    app = build_demo(runs)
     config = uvicorn.Config(app, host="127.0.0.1", port=args.port)
     server = uvicorn.Server(config)
 
