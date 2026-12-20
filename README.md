@@ -1,8 +1,29 @@
-# 十二生肖图像分类
+# 十二生肖图像分类系统
 
-使用 PaddlePaddle 微调 ResNet50 和 VGG16。输入一张图片后，两种模型分别给出前三个生肖候选及分数。
+本项目基于 PaddlePaddle 框架，对使用 ImageNet 预训练的 ResNet50 和 VGG16 进行全参数微调。
 
-[Python 代码导读](docs/code-walkthrough.md) · [数据集指南](docs/data/dataset-guide.md) · [演示指南](docs/demo/demo-guide.md)
+输入一张图片后，两种模型分别给出前三个生肖候选及分数。
+
+## 环境配置
+
+本项目使用 `uv`  进行管理，在项目根目录执行下列命令：
+
+```sh
+uv venv --python 3.12
+# macOS、Linux 使用：
+source .venv/bin/activate
+# Windows 使用：
+.venv/Scripts/activate
+uv pip install -r requirements.txt
+```
+
+当前默认使用 CPU 进行训练和推理。进行 GPU 实验时，按 [飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick) 配置即可。
+
+## 快速开始
+
+```sh
+bash ./start-demo.sh
+```
 
 ## 目录结构
 
@@ -26,78 +47,24 @@ zodiac-classifier/
 │       └── vgg16.py      # VGG16 与 Dropout 设置
 ├── demo/                 # 网页服务、static/ 静态资源和 examples/ 示例图
 ├── configs/              # 基线配置与 experiments/ 实验配置
-├── datasets/             # raw/ 原图与 signs_clean/ 清洗数据
+├── datasets/             # signs/ 原图与 signs_clean/ 清洗数据
 ├── outputs/              # 本地训练权重、日志与评估结果
 ├── docs/                 # 数据、实验、演示与团队文档
 └── requirements.txt      # 训练、推理、测试和网页演示依赖
 ```
 
-## 快速开始
+## 数据集说明
 
-在项目根目录执行下列命令。macOS 和 Linux 使用终端，Windows 使用 Git Bash。执行 Python 命令前先激活项目环境。
+本项目使用 Kaggle 的 [Chinese Zodiac Signs](https://www.kaggle.com/datasets/elderyouth/chinese-zodiac-signs)，共 12 类、8,507 张图片。
 
-### 环境配置
+- 原始数据中有 3 张图片无法解码，另有 9 张完全重复的图片。
 
-安装 uv 后，在项目根目录执行一次。
+- 清洗后保留 **8,495 张**，其中训练集 7,185 张、验证集 650 张、测试集 660 张。
 
-```sh
-uv venv --python 3.12
-. .venv/bin/activate  # Windows Git Bash 使用 . .venv/Scripts/activate
-uv pip install -r requirements.txt
-```
-
-默认使用 CPU。复现 GPU 实验时，按[飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick)在对应环境中使用 GPU 版 Paddle，并检查配置中的 `device`。
-
-### 数据准备
-
-按[下载与清洗指南](docs/data/data-cleaning.md)将原始图片放入 `datasets/raw/`。若原图在 `datasets/signs/`，将 `--source` 改为该目录。已有 `datasets/signs_clean/` 时只执行第二条命令。
+首次使用时，将下载的压缩包解压到 `datasets/signs/`，确保该目录直接包含 `train/`、`valid/` 和 `test/`。激活环境后，在项目根目录执行以下命令，程序会创建 `datasets/signs_clean/` 并检查跨集合重复。
 
 ```sh
-python -m prepare_data --clean --source datasets/raw --data-dir datasets/signs_clean
-python -m prepare_data --check-duplicates
+python -m prepare_data --clean --source datasets/signs --check-duplicates
 ```
 
-### 训练
-
-选择一份基线配置。首次加载 ImageNet 权重需要联网。重跑时给每次实验指定独立的 `output_dir`。
-
-```sh
-python -m train --config configs/resnet50-baseline.json
-python -m train --config configs/vgg16-baseline.json
-```
-
-训练在 `output_dir` 保存最佳权重 `best.pdparams`、逐轮指标 `history.csv`、最佳轮详情 `best-validation.json`、类别顺序 `labels.json` 和模型结构 `model.txt`。`config.json` 同时记录训练参数、实际读图方式和 Paddle 版本。
-
-正式实验配置见 [ResNet50 记录](docs/experiments/resnet50/resnet50-experiments.md)和 [VGG16 记录](docs/experiments/vgg16/vgg16-experiments.md)。
-
-### 测试与评估
-
-将实验目录替换为实际生成的目录。评估程序读取 `config.json` 和 `best.pdparams`，将指标、混淆矩阵和逐图预测保存至 `evaluation-valid/` 或 `evaluation-test/`。
-
-```sh
-python -m evaluate --run-dir outputs/resnet50-baseline --split valid
-python -m evaluate --run-dir outputs/resnet50-baseline --split test
-```
-
-两份基线配置、评估、预测和网页演示均对透明图片合成白底，原图保持不变。复现旧版评估时加 `--input-profile legacy-rgb-v1`，建议用 `--output-dir` 另存到新目录。见[双模型对照结果](outputs/README.md#白底处理对照)。
-
-### 单图预测
-
-```sh
-python -m predict --run-dir outputs/resnet50-baseline --image "/path/to/image.jpg"
-```
-
-### 双模型演示
-
-两种模型分别选用 ResNet50 第 02 组第 5 轮和 VGG16 第 07 组第 10 轮作为最佳权重。将每组配套的 `config.json` 和 `best.pdparams` 放入 `outputs/resnet50-02/` 和 `outputs/vgg16-07/`。演示无需完整训练集。示例图放在 `demo/examples/`，增删后刷新网页即可。同路径替换权重后请重启服务。
-
-```sh
-python -m predict --both --image demo/examples/03-tiger.jpg
-./start-demo.sh
-```
-
-打开[本机演示页](http://127.0.0.1:7860/)，选择或拖入图片。按 Ctrl+C 关闭服务。模型路径和故障处理见[演示指南](docs/demo/demo-guide.md)。
-
-### 数据集抽查
-
-同一服务启动后，打开[数据集抽查页](http://127.0.0.1:7860/review.html)。页面从本机 `datasets/signs_clean/` 随机抽图，每个生肖一行三张。上下滚动浏览，点“换一组”可在当前位置重新抽图。默认使用训练集，也可切换到验证集或测试集。抽查无需模型权重，操作见[课堂抽查说明](docs/demo/demo-guide.md#课堂抽查)。
+如果已有 `datasets/signs_clean/`，直接运行 `python -m prepare_data --check-duplicates` 复查即可。

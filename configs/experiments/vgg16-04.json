@@ -2,15 +2,15 @@
   "model": "vgg16",
   "pretrained": true,
   "data_dir": "datasets/signs_clean",
+  "output_dir": "outputs/vgg16-04",
   "device": "gpu:0",
   "seed": 42,
   "image_size": 224,
   "epochs": 10,
   "batch_size": 4,
   "num_workers": 0,
-  "momentum": 0.9,
-  "output_dir": "outputs/vgg16-04",
-  "optimizer": "adam",
   "learning_rate": 0.0001,
-  "weight_decay": 1E-06
+  "optimizer": "adam",
+  "momentum": 0.9,
+  "weight_decay": 1e-06
 }
