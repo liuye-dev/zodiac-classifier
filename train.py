@@ -162,6 +162,7 @@ def train(cfg):
 
 
 def main():
+    """读取并校验实验配置，启动模型训练。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default='configs/resnet50-baseline.json')
     args = parser.parse_args()

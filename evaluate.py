@@ -10,6 +10,7 @@ from core.preprocessing import PROFILES, input_profile
 
 
 def main():
+    """在验证集或测试集上评估模型，导出分类指标和逐图预测。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir', required=True)
     parser.add_argument('--split', choices=['valid', 'test'], default='test')

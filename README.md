@@ -55,16 +55,22 @@ zodiac-classifier/
 
 ## 数据集说明
 
-本项目使用 Kaggle 的 [Chinese Zodiac Signs](https://www.kaggle.com/datasets/elderyouth/chinese-zodiac-signs)，共 12 类、8,507 张图片。
+数据来自 elderyouth 在 Kaggle 发布的 [Chinese Zodiac Signs](https://www.kaggle.com/datasets/elderyouth/chinese-zodiac-signs)，共 12 类、8,507 张图片。
 
-- 原始数据中有 3 张图片无法解码，另有 9 张完全重复的图片。
+### 第一步：清洗原始数据
 
-- 清洗后保留 **8,495 张**，其中训练集 7,185 张、验证集 650 张、测试集 660 张。
-
-首次使用时，将下载的压缩包解压到 `datasets/signs/`，确保该目录直接包含 `train/`、`valid/` 和 `test/`。激活环境后，在项目根目录执行以下命令，程序会创建 `datasets/signs_clean/` 并检查跨集合重复。
+将下载的压缩包解压到 `datasets/signs/`，确保该目录直接包含 `train/`、`valid/` 和 `test/`。激活环境后，在项目根目录运行以下命令。
 
 ```sh
-python -m prepare_data --clean --source datasets/signs --check-duplicates
+python -m prepare_data --clean
 ```
 
-如果已有 `datasets/signs_clean/`，直接运行 `python -m prepare_data --check-duplicates` 复查即可。
+程序剔除损坏图片和标签冲突组，同类重复文件只保留一份。清洗结果写入新目录 `datasets/signs_clean/`。如果该目录已存在，直接执行第二步。
+
+### 第二步：检查清洗结果
+
+```sh
+python -m prepare_data --check
+```
+
+程序只读检查目录和图片可读性，按类别统计三个集合的样本数量，并检查跨集合完全重复的文件。

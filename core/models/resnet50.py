@@ -7,6 +7,7 @@ from core.common import LABELS
 
 
 def build_resnet50(pretrained=False):
+    """构建十二分类 ResNet50，可选用预训练权重。"""
     # 先按原网络结构加载可选的 ImageNet 权重，再替换最后的全连接层。
     model = resnet50(pretrained=pretrained)
 

@@ -59,15 +59,18 @@ class ZodiacDataset(paddle.io.Dataset):
     """只保存路径和标签，每次取训练样本时重新应用随机增强。"""
 
     def __init__(self, root, split, image_size=224, profile=ALPHA_WHITE):
+        """收集指定子集的图片路径和标签，并设置图像变换。"""
         super().__init__()
         self.samples, _ = scan_split(root, split)
         self.profile = profile
         self.transform = build_transform(training=(split == 'train'), image_size=image_size)
 
     def __getitem__(self, index):
+        """按索引读取并变换图片，返回图像张量和类别编号。"""
         path, label = self.samples[index]
         image = load_rgb(path, self.profile)
         return self.transform(image), np.int64(label)
 
     def __len__(self):
+        """返回当前子集的样本总数。"""
         return len(self.samples)
