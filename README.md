@@ -29,24 +29,38 @@ bash ./start-demo.sh
 
 ```text
 zodiac-classifier/
-├── prepare_data.py       # 数据检查与清洗
-├── train.py              # 训练循环、逐轮验证与权重保存
-├── evaluate.py           # 评估入口
-├── start-demo.sh         # 网页启动
-├── core/                 # PaddlePaddle 分类核心
-│   ├── common.py         # 路径、配置、标签与实验目录检查
-│   ├── dataset.py        # 数据集与样本加载
-│   ├── preprocessing.py  # RGB 转换、增强与归一化
-│   ├── evaluation.py     # 模型评估、指标计算与结果导出
-│   ├── predictor.py      # 网页端双模型预测与缓存
-│   └── models.py         # 网络构建与权重加载
-├── demo/                 # 网页服务、static/ 静态资源和 examples/ 示例图
-├── configs/              # 基线配置与 experiments/ 实验配置
+├── prepare_data.py       # 清洗原图、检查数据集
+├── train.py              # 组织训练、验证、记录指标和保存最佳权重
+├── evaluate.py           # 加载已训练模型，独立评估并导出结果
+├── start-demo.sh         # 启动网页演示
+├── core/
+│   ├── common.py         # 项目路径、标签、数据集划分名称和 JSON 读写
+│   ├── experiment.py     # 校验配置、创建实验目录、检查已有实验
+│   ├── dataset.py        # 图片索引、Dataset 和 DataLoader
+│   ├── preprocessing.py  # 图片读取、增强与按通道标准化
+│   ├── models.py         # 网络结构与权重加载
+│   ├── training.py       # 优化器、学习率调度器和单轮训练
+│   ├── evaluation.py     # 验证与测试共用的评估循环、指标计算与保存
+│   └── predictor.py      # 单图双模型预测与缓存
+├── demo/
+│   ├── __main__.py       # python -m demo 入口
+│   ├── app.py            # 网页服务、上传校验和路由
+│   ├── review.py         # 数据集抽样与图片访问
+│   ├── static/           # 网页静态资源
+│   └── examples/         # 演示图片
+├── configs/              # 基线配置与实验配置
 ├── datasets/             # signs/ 原图与 signs_clean/ 清洗数据
-├── outputs/              # 本地训练权重、日志与评估结果
-├── docs/                 # 数据、实验、演示与团队文档
-└── requirements.txt      # 训练、推理、测试和网页演示依赖
+├── outputs/              # 各次实验的权重、训练记录与评估结果
+├── docs/                 # 实验文档
+└── requirements.txt      # 项目依赖
 ```
+
+### 代码阅读顺序
+
+1. **数据准备**。从 `prepare_data.py` 的 `main()` 进入清洗或检查流程。两者都通过 `group_images()` 收集样本，图片索引和解码分别由 `dataset.py`、`preprocessing.py` 提供。
+2. **训练与验证**。先读 `train.py` 的 `train()`。每轮先调用 `training.py` 的 `train_one_epoch()` 更新参数，再调用 `evaluation.py` 的 `evaluate()` 评估验证集。验证准确率提高时保存 `best.pdparams`。
+3. **独立评估**。`evaluate.py` 从实验目录读取配置和最佳权重，复用同一个 `evaluate()`，默认评估测试集。训练与独立评估共用 `build_loader()` 和 `load_model()`。
+4. **网页预测**。`demo/app.py` 校验上传的图片，调用 `predictor.py` 的 `predict_both()`。两个模型共用一份输入，分别返回前三个候选。数据集抽查由 `demo/review.py` 单独处理。
 
 ## 数据集说明
 

@@ -2,43 +2,14 @@
 
 from functools import lru_cache
 
-from .common import LABELS, LABELS_CHINESE, check_run
+from .common import LABELS, LABELS_CHINESE
+from .experiment import check_run
 from .preprocessing import build_transform, load_rgb
 
 DEFAULT_RUNS = {
     "resnet50": "outputs/resnet50-02",
     "vgg16": "outputs/vgg16-07",
 }
-
-
-def prepare_input(image, image_size):
-    """将单张图片转换为形状为 [1, 3, H, W] 的输入张量。"""
-    image_rgb = load_rgb(image)
-    transform = build_transform(training=False, image_size=image_size)
-    image_tensor = transform(image_rgb).unsqueeze(
-        0
-    )  # [3, 224, 224] -> [1, 3, 224, 224]
-    return image_tensor
-
-
-def inference(model, image_tensor):
-    """执行前向传播，按 Softmax 分数降序返回前三个生肖。"""
-    import paddle
-
-    # 关闭梯度计算，因为 Forward 不需要，节约资源。
-    with paddle.no_grad():
-        logits = model(image_tensor)  # Tensor[1, 12]
-        # Tensor[1, 12] -> NDArray [1, 12] -> NDArray [12]
-        scores = paddle.nn.functional.softmax(logits, axis=1).numpy()[0]
-
-    if len(scores) != len(LABELS) or not all(0 <= s <= 1 for s in scores):
-        raise ValueError("模型输出异常，请检查权重和输入图片")
-
-    top_3 = sorted(range(len(LABELS)), key=lambda i: float(scores[i]), reverse=True)[:3]
-    return [
-        {"label": LABELS[i], "chinese": LABELS_CHINESE[i], "score": float(scores[i])}
-        for i in top_3
-    ]
 
 
 def predict_both(image, runs=DEFAULT_RUNS, device="cpu"):
@@ -64,11 +35,39 @@ def predict_both(image, runs=DEFAULT_RUNS, device="cpu"):
     return results
 
 
+def prepare_input(image, image_size):
+    """将单张图片转换为形状为 [1, 3, H, W] 的输入张量。"""
+    image_rgb = load_rgb(image)
+    transform = build_transform(training=False, image_size=image_size)
+    # 补充批次维度：[3, 224, 224] -> [1, 3, 224, 224]。
+    return transform(image_rgb).unsqueeze(0)
+
+
+def inference(model, image_tensor):
+    """执行前向传播，按 Softmax 分数降序返回前三个生肖。"""
+    import paddle
+
+    # 推理只需要前向传播，关闭梯度记录以节省内存。
+    with paddle.no_grad():
+        logits = model(image_tensor)  # Tensor[1, 12]
+        # Tensor[1, 12] -> NDArray [1, 12] -> NDArray [12]
+        scores = paddle.nn.functional.softmax(logits, axis=1).numpy()[0]
+
+    if len(scores) != len(LABELS) or not all(0 <= s <= 1 for s in scores):
+        raise ValueError("模型输出异常，请检查权重和输入图片")
+
+    top_3 = sorted(range(len(LABELS)), key=lambda i: float(scores[i]), reverse=True)[:3]
+    return [
+        {"label": LABELS[i], "chinese": LABELS_CHINESE[i], "score": float(scores[i])}
+        for i in top_3
+    ]
+
+
 # LRU 缓存机制，将两个加载好的模型保存在内存中，避免每次预测时重复加载权重，提高预测速度。
 @lru_cache(maxsize=2)
 def load_cached_model(name, weights, dropout, device):
     """缓存网页推理模型，加快推理速度。"""
-    from .models import load_model
+    from .model import load_model
 
     # 调用方已设置设备，device 参与缓存键，避免跨设备复用模型。
     model = load_model(name, weights=weights, dropout=dropout)

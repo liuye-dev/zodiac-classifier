@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import paddle
 
-from .common import LABELS
+from .common import LABELS, project_path
 from .preprocessing import build_transform, load_rgb
 
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
@@ -51,3 +51,17 @@ class ZodiacDataset(paddle.io.Dataset):
     def __len__(self):
         """返回当前子集的样本总数。"""
         return len(self.samples)
+
+
+def build_loader(cfg, split):
+    """训练时打乱样本，验证和测试时按索引顺序加载。"""
+    dataset = ZodiacDataset(project_path(cfg["data_dir"]), split, cfg["image_size"])
+    if len(dataset) == 0:
+        raise ValueError(f"数据集 {split} 为空，请检查数据目录或运行 python -m prepare_data --check")
+
+    return paddle.io.DataLoader(
+        dataset,
+        batch_size=cfg["batch_size"],
+        shuffle=(split == "train"),
+        num_workers=cfg["num_workers"],
+    )
