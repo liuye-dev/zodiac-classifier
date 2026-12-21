@@ -30,6 +30,7 @@ bash ./start-demo.sh
 ```text
 zodiac-classifier/
 ├── prepare_data.py       # 清洗原图、检查数据集
+├── plot_results.py       # 从实验输出生成对比图
 ├── train.py              # 组织训练、验证、记录指标和保存最佳权重
 ├── evaluate.py           # 加载已训练模型，独立评估并导出结果
 ├── start-demo.sh         # 启动网页演示
@@ -51,7 +52,7 @@ zodiac-classifier/
 ├── configs/              # 基线配置与实验配置
 ├── datasets/             # signs/ 原图与 signs_clean/ 清洗数据
 ├── outputs/              # 各次实验的权重、训练记录与评估结果
-├── docs/                 # 实验文档
+├── docs/figs/            # 六张实验图
 └── requirements.txt      # 项目依赖
 ```
 
@@ -83,3 +84,16 @@ python -m prepare_data --check
 ```
 
 程序只读检查目录和图片可读性，按类别统计三个集合的样本数量，并检查跨集合完全重复的文件。
+
+
+## 实验评估与制图
+
+[实验记录](outputs/README.md) 包含两种网络的 15 组实验。已有训练记录和测试指标时，直接运行 `python -m plot_results` 即可生成六张图，保存在 `docs/figs/`。
+
+如需重新评估，先在对应目录放入两份最佳权重。以下命令会更新测试结果和图片。
+
+```sh
+python -m evaluate --run-dir outputs/resnet50-02 --split test
+python -m evaluate --run-dir outputs/vgg16-07 --split test
+python -m plot_results
+```

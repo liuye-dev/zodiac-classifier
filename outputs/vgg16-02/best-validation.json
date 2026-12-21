@@ -1,0 +1,11 @@
+{
+  "epoch": 10,
+  "accuracy": 0.9492307692307692,
+  "macro_precision": 0.9496985031638028,
+  "macro_recall": 0.9493265993265996,
+  "macro_f1": 0.9489204587738006,
+  "num_samples": 650,
+  "loss": 0.15989103259843335,
+  "per_class": null,
+  "confusion_matrix": null
+}

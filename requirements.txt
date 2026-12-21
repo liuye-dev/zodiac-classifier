@@ -3,3 +3,6 @@ numpy>=1.24,<3
 Pillow>=10,<13
 starlette==1.10.0
 uvicorn==0.56.0
+
+# 实验制图
+matplotlib>=3.8,<4

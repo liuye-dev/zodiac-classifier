@@ -4,7 +4,7 @@ import argparse
 import csv
 import hashlib
 
-from core.common import LABELS, project_path, save_json
+from core.common import LABELS, ROOT, project_path, save_json
 from core.experiment import check_run
 
 
@@ -78,7 +78,8 @@ def save_predictions(out, samples, truth, predicted):
         writer = csv.writer(f)
         writer.writerow(["image", "true_label", "predicted_label"])
         for (path, _), actual, pred in zip(samples, truth, predicted):
-            writer.writerow([str(path), LABELS[actual], LABELS[pred]])
+            image = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+            writer.writerow([image.as_posix(), LABELS[actual], LABELS[pred]])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+{
+  "model": "vgg16",
+  "pretrained": true,
+  "data_dir": "datasets/signs_clean",
+  "output_dir": "outputs/vgg16-05",
+  "device": "gpu:0",
+  "seed": 42,
+  "image_size": 224,
+  "epochs": 10,
+  "batch_size": 4,
+  "num_workers": 0,
+  "learning_rate": 0.0003,
+  "optimizer": "momentum",
+  "momentum": 0.9,
+  "weight_decay": 0.0001,
+  "dropout_probability": 0.5,
+  "paddle_version": "3.3.1"
+}

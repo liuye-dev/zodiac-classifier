@@ -17,8 +17,7 @@ __pycache__/
 !/datasets/README.md
 
 # 训练输出与 PaddlePaddle 模型文件
-/outputs/*
-!/outputs/README.md
+/outputs/archive/
 *.pdparams
 *.pdopt
 *.pdmodel
