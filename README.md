@@ -56,13 +56,6 @@ zodiac-classifier/
 └── requirements.txt      # 项目依赖
 ```
 
-### 代码阅读顺序
-
-1. **数据准备**。从 `prepare_data.py` 的 `main()` 进入清洗或检查流程。两者都通过 `group_images()` 收集样本，图片索引和解码分别由 `dataset.py`、`preprocessing.py` 提供。
-2. **训练与验证**。先读 `train.py` 的 `train()`。每轮先调用 `training.py` 的 `train_one_epoch()` 更新参数，再调用 `evaluation.py` 的 `evaluate()` 评估验证集。验证准确率提高时保存 `best.pdparams`。
-3. **独立评估**。`evaluate.py` 从实验目录读取配置和最佳权重，复用同一个 `evaluate()`，默认评估测试集。训练与独立评估共用 `build_loader()` 和 `load_model()`。
-4. **网页预测**。`demo/app.py` 校验上传的图片，调用 `predictor.py` 的 `predict_both()`。两个模型共用一份输入，分别返回前三个候选。数据集抽查由 `demo/review.py` 单独处理。
-
 ## 数据集说明
 
 数据来自 elderyouth 在 Kaggle 发布的 [Chinese Zodiac Signs](https://www.kaggle.com/datasets/elderyouth/chinese-zodiac-signs)，共 12 类、8,507 张图片。
@@ -84,16 +77,3 @@ python -m prepare_data --check
 ```
 
 程序只读检查目录和图片可读性，按类别统计三个集合的样本数量，并检查跨集合完全重复的文件。
-
-
-## 实验评估与制图
-
-[实验记录](outputs/README.md) 包含两种网络的 15 组实验。已有训练记录和测试指标时，直接运行 `python -m plot_results` 即可生成六张图，保存在 `docs/figs/`。
-
-如需重新评估，先在对应目录放入两份最佳权重。以下命令会更新测试结果和图片。
-
-```sh
-python -m evaluate --run-dir outputs/resnet50-02 --split test
-python -m evaluate --run-dir outputs/vgg16-07 --split test
-python -m plot_results
-```
