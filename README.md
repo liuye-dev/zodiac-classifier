@@ -52,7 +52,7 @@ zodiac-classifier/
 ├── configs/              # 基线配置与实验配置
 ├── datasets/             # signs/ 原图与 signs_clean/ 清洗数据
 ├── outputs/              # 各次实验的权重、训练记录与评估结果
-├── docs/figs/            # 六张实验图
+├── docs/figs/            # 实验图表与网页截图
 └── requirements.txt      # 项目依赖
 ```
 
