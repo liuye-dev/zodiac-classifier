@@ -1,4 +1,4 @@
-"""管理实验配置和输出目录，供训练、独立评估和推理共用。"""
+"""管理实验配置和输出目录，供训练、独立评估和推理共用"""
 
 import math
 import random
@@ -8,8 +8,8 @@ from .common import LABELS, project_path, read_json, save_json
 
 def read_config(path, *, task):
     """
-    读取实验配置，按任务类型校验配置项，并返回配置字典。
-    任务类型有：训练、评估、预测。
+    读取实验配置，按任务类型校验配置项，并返回配置字典
+    任务类型有：训练、评估、预测
     """
     cfg = read_json(path)
 
@@ -18,7 +18,7 @@ def read_config(path, *, task):
     if task not in ("train", "evaluate", "predict"):
         raise ValueError(f"未知任务：{task}")
 
-    # 对于不同任务，检查模型配置 JSON 文件中是否缺少必要的配置项。
+    # 对于不同任务，检查模型配置 JSON 文件中是否缺少必要的配置项
     required = ["model", "image_size"]
     if task in ("evaluate", "train"):
         required += ["data_dir", "batch_size", "num_workers"]
@@ -32,7 +32,7 @@ def read_config(path, *, task):
     if missing:
         raise ValueError(f"{path} 缺少配置项：{', '.join(missing)}")
 
-    # 检查具体配置项是否符合要求。
+    # 检查具体配置项是否符合要求
     if cfg["model"] not in ("resnet50", "vgg16"):
         raise ValueError("配置项 model 必须为 resnet50 或 vgg16")
     if type(cfg["image_size"]) is not int or cfg["image_size"] != 224:
@@ -55,7 +55,7 @@ def read_config(path, *, task):
     if task == "evaluate":
         return cfg
 
-    # 只有训练会创建优化器和写入实验目录。
+    # 只有训练会创建优化器和写入实验目录
     if type(cfg["epochs"]) is not int or cfg["epochs"] < 1:
         raise ValueError("epochs 必须为不小于 1 的整数")
     if cfg["optimizer"] not in ("momentum", "adam"):
@@ -80,17 +80,17 @@ def read_config(path, *, task):
 
 
 def prepare_experiment(cfg):
-    """设置训练设备与随机种子，创建实验目录并保存配置。"""
+    """设置训练设备与随机种子，创建实验目录并保存配置"""
     import numpy as np
     import paddle
 
-    # 在创建数据加载器和初始化分类层之前固定随机种子。
+    # 在创建数据加载器和初始化分类层之前固定随机种子
     paddle.set_device(cfg["device"])
     random.seed(cfg["seed"])
     np.random.seed(cfg["seed"])
     paddle.seed(cfg["seed"])
 
-    # 每次实验使用独立目录，防止新配置与旧权重混用。
+    # 每次实验使用独立目录，防止新配置与旧权重混用
     out = project_path(cfg["output_dir"])
     if out.exists() and any(out.iterdir()):
         raise FileExistsError(f'输出目录非空，请为本次实验配置新的 output_dir：{out}')
@@ -103,7 +103,7 @@ def prepare_experiment(cfg):
 
 
 def check_run(run_dir, *, task="predict", expected_model=None):
-    """校验模型类型、类别顺序和权重路径。"""
+    """校验模型类型、类别顺序和权重路径"""
     directory = project_path(run_dir)
     cfg = read_config(directory / "config.json", task=task)
     if expected_model and cfg["model"] != expected_model:
@@ -111,7 +111,7 @@ def check_run(run_dir, *, task="predict", expected_model=None):
             f"所选目录需要 {expected_model}，实际配置为 {cfg['model']}：{directory}"
         )
 
-    # 相同维度的分类层也可能使用不同的类别顺序。
+    # 相同维度的分类层也可能使用不同的类别顺序
     labels = directory / "labels.json"
     if labels.exists() and read_json(labels) != LABELS:
         raise ValueError(f"类别顺序与项目不一致，请核对 {labels}")

@@ -1,4 +1,4 @@
-"""清洗原始图片或检查已有数据集。"""
+"""清洗原始图片或检查已有数据集"""
 
 import argparse
 import hashlib
@@ -50,7 +50,7 @@ def parse_args():
 
 
 def clean_data(source, destination):
-    """剔除坏图、标签冲突和同类重复，按原划分保存剩余图片。"""
+    """剔除坏图、标签冲突和同类重复，按原划分保存剩余图片"""
     source = project_path(source).resolve()
     destination = project_path(destination).resolve()
     if destination.is_relative_to(source):
@@ -61,7 +61,7 @@ def clean_data(source, destination):
     groups, unreadable = group_images(source)
     kept, conflicts, duplicates = select_samples(groups)
 
-    # 先检查所有类别，再写文件，避免留下不完整的数据集。
+    # 先检查所有类别，再写文件，避免留下不完整的数据集
     missing = missing_categories({(sample.split, sample.label) for sample in kept})
     if missing:
         raise ValueError(f"清洗后没有有效图片：{missing[0]}")
@@ -81,7 +81,7 @@ def clean_data(source, destination):
 
 
 def select_samples(groups):
-    """同图不同标签时整组丢弃，标签一致时只保留优先级最高的一张。"""
+    """同图不同标签时整组丢弃，标签一致时只保留优先级最高的一张"""
     kept = []
     conflicts = duplicates = 0
     for group in groups:
@@ -97,7 +97,7 @@ def select_samples(groups):
 
 
 def missing_categories(present):
-    """按集合和生肖顺序列出没有有效样本的目录。"""
+    """按集合和生肖顺序列出没有有效样本的目录"""
     return [
         f"{split}/{label}"
         for split, label in product(SPLITS, LABELS)
@@ -106,7 +106,7 @@ def missing_categories(present):
 
 
 def check_data(target):
-    """只读统计各类样本，报告损坏图片、空类别和跨集合重复。"""
+    """只读统计各类样本，报告损坏图片、空类别和跨集合重复"""
     groups, unreadable = group_images(project_path(target))
     counts = Counter()
     duplicates = 0
@@ -127,18 +127,18 @@ def check_data(target):
     if empty:
         print("缺失或没有有效图片的类别：" + ", ".join(empty))
     if unreadable or empty or duplicates:
-        raise SystemExit("数据检查未通过，请处理上述问题后再训练。")
+        raise SystemExit("数据检查未通过，请处理上述问题后再训练")
 
 
 def group_images(root):
-    """检查目录，按文件内容分组，单独记录无法解码的图片。"""
+    """检查目录，按文件内容分组，单独记录无法解码的图片"""
     from core.dataset import build_dataset
     from core.preprocessing import load_rgb
 
     groups = defaultdict(list)
     unreadable = []
 
-    # 同类重复保留第一张，优先级为 test、valid、train。
+    # 同类重复保留第一张，优先级为 test、valid、train
     for split in ("test", "valid", "train"):
         folder = root / split
         if not folder.is_dir():
@@ -165,7 +165,7 @@ def group_images(root):
 
 
 def print_counts(counts):
-    """按类别列出训练、验证和测试样本量，并汇总各列。"""
+    """按类别列出训练、验证和测试样本量，并汇总各列"""
     row = "{:<10}{:>8}{:>8}{:>8}{:>8}"
     print(row.format("class", *SPLITS, "total"))
     for name in LABELS:

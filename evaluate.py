@@ -1,4 +1,4 @@
-"""在完整验证集或测试集上评估模型，导出分类指标和逐图预测。"""
+"""在完整验证集或测试集上评估模型，导出分类指标和逐图预测"""
 
 import argparse
 import csv
@@ -9,7 +9,7 @@ from core.experiment import check_run
 
 
 def main():
-    """读取实验配置，确定评估结果的保存目录。"""
+    """读取实验配置，确定评估结果的保存目录"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", required=True)
     parser.add_argument("--split", choices=["valid", "test"], default="test")
@@ -33,7 +33,7 @@ def main():
 
 
 def run_evaluation(cfg, weights, split, device, out):
-    """加载模型和数据，评估指定集合并导出结果。"""
+    """加载模型和数据，评估指定集合并导出结果"""
     import paddle
 
     from core.dataset import build_loader
@@ -60,7 +60,7 @@ def run_evaluation(cfg, weights, split, device, out):
 
 
 def save_metadata(out, split, weights):
-    """记录评估所用的数据集划分和权重摘要。"""
+    """记录评估所用的数据集划分和权重摘要"""
     with weights.open("rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
 
@@ -73,7 +73,7 @@ def save_metadata(out, split, weights):
 
 
 def save_predictions(out, samples, truth, predicted):
-    """按验证集或测试集的原始顺序导出每张图片的真实类别和预测类别。"""
+    """按验证集或测试集的原始顺序导出每张图片的真实类别和预测类别"""
     with (out / "predictions.csv").open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow(["image", "true_label", "predicted_label"])

@@ -52,16 +52,16 @@ async function draw() {
     const rows = await response.json();
     if (!rows.some(row => row.images.length)) {
       gallery.replaceChildren();
-      status.textContent = `没有找到图片，请检查 datasets/signs_clean/${split.value}/ 下的生肖目录。`;
+      status.textContent = `没有找到图片，请检查 datasets/signs_clean/${split.value}/ 下的生肖目录`;
       return;
     }
-    // 保留旧列表直到新样本就绪，一次性替换等高的行，避免页面收缩导致滚动位置跳变。
+    // 保留旧列表直到新样本就绪，一次性替换等高的行，避免页面收缩导致滚动位置跳变
     gallery.replaceChildren(...rows.map(renderRow));
     gallery.dataset.split = split.value;
     status.textContent = '';
   } catch {
     if (gallery.childElementCount) split.value = gallery.dataset.split;
-    status.textContent = '抽取失败，请检查本机服务，再点“换一组”。';
+    status.textContent = '抽取失败，请检查本机服务，再点“换一组”';
   } finally {
     split.disabled = shuffle.disabled = false;
   }

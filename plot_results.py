@@ -1,4 +1,4 @@
-"""运行 python -m plot_results，从 outputs 读取训练与测试结果，生成报告图表；加 --samples 绘制原图示例。"""
+"""运行 python -m plot_results，从 outputs 读取训练与测试结果，生成报告图表；加 --samples 绘制原图示例"""
 
 import argparse
 import csv
@@ -23,7 +23,7 @@ CLASSES = "Rat Ox Tiger Rabbit Dragon Snake Horse Goat Monkey Rooster Dog Pig".s
 
 
 def training_records(model):
-    """按实验编号读取统一的逐轮记录。"""
+    """按实验编号读取统一的逐轮记录"""
     runs = {}
     for directory in sorted(OUTPUTS.glob(f"{model.lower()}-[0-9][0-9]")):
         path = directory / "history.csv"
@@ -38,7 +38,7 @@ def training_records(model):
 
 
 def test_results():
-    """按模型和类别的固定顺序提取整体指标及逐类召回率。"""
+    """按模型和类别的固定顺序提取整体指标及逐类召回率"""
     scores, recalls = [], []
     for model, number in SELECTED.items():
         directory = OUTPUTS / f"{model.lower()}-{number}"
@@ -89,7 +89,7 @@ def plot_training(model, selected):
 
 
 def plot_validation(model, runs, selected):
-    """按对照变量分组。VGG16 的 09 组改变读图方式。"""
+    """按对照变量分组，VGG16 的 09 组改变读图方式"""
     panels = {
         "ResNet50": [("Learning Rate", "123"), ("Batch Size", "24"),
                      ("Optimizer", "25"), ("Adam Learning Rate", "56")],
@@ -141,7 +141,7 @@ def plot_confusion(model):
 
 
 def plot_pipeline(name, title, stages):
-    """每行从左到右，按编号表示处理顺序。"""
+    """每行从左到右，按编号表示处理顺序"""
     fig, ax = plt.subplots(figsize=(12, 3.8))
     fig.subplots_adjust(left=.01, right=.99, bottom=.02, top=.8)
     ax.set_axis_off()
@@ -173,7 +173,7 @@ def plot_diagrams():
 
 
 def plot_samples():
-    """仅图像示例依赖清洗数据集；增强示意固定随机种子。"""
+    """仅图像示例依赖清洗数据集；增强示意固定随机种子"""
     import random
     import paddle
     from paddle.vision import transforms as T
@@ -193,7 +193,7 @@ def plot_samples():
     np.random.seed(42)
     paddle.seed(42)
     source = load_rgb(ROOT / "demo/examples/03-tiger.jpg")
-    # 为展示翻转效果，此处强制翻转，实际训练概率为 0.5。
+    # 为展示翻转效果，此处强制翻转，实际训练概率为 0.5
     transforms = [("Original", lambda x: x), ("Random Resized Crop", T.RandomResizedCrop(224)),
                   ("Horizontal Flip", T.RandomHorizontalFlip(1.0)),
                   ("Color Jitter", T.ColorJitter(.2, .2, .2, .1))]
@@ -223,7 +223,7 @@ def plot_samples():
 
 
 def plot_comparison(values, per_class=False):
-    # 每类测试图均为 55 张，逐类柱顶显示正确张数，整体指标显示百分比。
+    # 每类测试图均为 55 张，逐类柱顶显示正确张数，整体指标显示百分比
     labels = CLASSES if per_class else ["Accuracy", "Macro Precision", "Macro Recall", "Macro F1"]
     title = "Per-Class Recall Comparison" if per_class else "Model Performance Comparison"
     fig, (ax,) = chart(title)
@@ -239,7 +239,7 @@ def plot_comparison(values, per_class=False):
     ax.margins(x=.02)
     if per_class:
         ax.tick_params(axis="x", labelsize=12)
-        ax.set_xlabel("Numbers above bars show correct predictions out of 55 images per class.", labelpad=13)
+        ax.set_xlabel("Numbers above bars show correct predictions out of 55 images per class", labelpad=13)
     save(fig, "per-class-recall" if per_class else "model-performance", bars)
 
 

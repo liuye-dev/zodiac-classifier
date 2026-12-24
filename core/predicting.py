@@ -1,4 +1,4 @@
-"""单张图片推理，输出前三个生肖候选和 Softmax 分数。"""
+"""单张图片推理，输出前三个生肖候选和 Softmax 分数"""
 
 from functools import lru_cache
 
@@ -13,7 +13,7 @@ DEFAULT_RUNS = {
 
 
 def predict_both(image, runs=DEFAULT_RUNS, device="cpu"):
-    """两个模型共用同一份输入，分别返回预测结果或错误。"""
+    """两个模型共用同一份输入，分别返回预测结果或错误"""
     import paddle
 
     results = {}
@@ -36,18 +36,18 @@ def predict_both(image, runs=DEFAULT_RUNS, device="cpu"):
 
 
 def prepare_input(image, image_size):
-    """将单张图片转换为形状为 [1, 3, H, W] 的输入张量。"""
+    """将单张图片转换为形状为 [1, 3, H, W] 的输入张量"""
     image_rgb = load_rgb(image)
     transform = build_transform(training=False, image_size=image_size)
-    # 补充批次维度：[3, 224, 224] -> [1, 3, 224, 224]。
+    # 补充批次维度：[3, 224, 224] -> [1, 3, 224, 224]
     return transform(image_rgb).unsqueeze(0)
 
 
 def inference(model, image_tensor):
-    """执行前向传播，按 Softmax 分数降序返回前三个生肖。"""
+    """执行前向传播，按 Softmax 分数降序返回前三个生肖"""
     import paddle
 
-    # 推理只需要前向传播，关闭梯度记录以节省内存。
+    # 推理只需要前向传播，关闭梯度记录以节省内存
     with paddle.no_grad():
         logits = model(image_tensor)  # Tensor[1, 12]
         # Tensor[1, 12] -> NDArray [1, 12] -> NDArray [12]
@@ -63,13 +63,13 @@ def inference(model, image_tensor):
     ]
 
 
-# LRU 缓存机制，将两个加载好的模型保存在内存中，避免每次预测时重复加载权重，提高预测速度。
+# LRU 缓存机制，将两个加载好的模型保存在内存中，避免每次预测时重复加载权重，提高预测速度
 @lru_cache(maxsize=2)
 def load_cached_model(name, weights, dropout, device):
-    """缓存网页推理模型，加快推理速度。"""
+    """缓存网页推理模型，加快推理速度"""
     from .model import load_model
 
-    # 调用方已设置设备，device 参与缓存键，避免跨设备复用模型。
+    # 调用方已设置设备，device 参与缓存键，避免跨设备复用模型
     model = load_model(name, weights=weights, dropout=dropout)
-    model.eval()  # 评估模式，用于验证、测试和推理，关闭 Dropout，BN 使用训练期间积累的统计量。
+    model.eval()  # 评估模式，用于验证、测试和推理，关闭 Dropout，BN 使用训练期间积累的统计量
     return model

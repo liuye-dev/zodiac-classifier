@@ -70,10 +70,10 @@
       try {
         const image = typeof source === 'string' ? await (await fetch(source, {signal})).blob() : source;
         if (signal.aborted) return;
-        if (!image) throw Error('请拖入一张本地图片。');
-        if (image.size > 20 * 1024 * 1024) throw Error('请选择不超过 20 MB 的图片。');
+        if (!image) throw Error('请拖入一张本地图片');
+        if (image.size > 20 * 1024 * 1024) throw Error('请选择不超过 20 MB 的图片');
         preview.src = URL.createObjectURL(image);
-        await preview.decode().catch(() => { throw Error('无法打开图片，请重新选择。'); });
+        await preview.decode().catch(() => { throw Error('无法打开图片，请重新选择'); });
         if (signal.aborted) return;
         preview.hidden = false;
         byId('pick').textContent = '更换图片';
@@ -86,7 +86,7 @@
         if (signal.aborted) return;
         models.forEach(name => byId(name).textContent = '等待上传');
         byId('message').textContent = error instanceof TypeError || error instanceof SyntaxError
-          ? '无法连接识别服务，请检查启动窗口。' : error.message;
+          ? '无法连接识别服务，请检查启动窗口' : error.message;
       }
     }
 
