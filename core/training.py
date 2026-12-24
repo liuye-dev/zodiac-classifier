@@ -36,8 +36,9 @@ def train_one_epoch(model, loader, optimizer):
     total_steps = len(loader)
 
     for step, (images, labels) in enumerate(loader, start=1):
-        # 每张图输出 12 个原始分数，交叉熵内部会处理 softmax
+        # 每张图输出 12 个原始分数，交叉熵内部会处理 Softmax
         logits = model(images)
+        # 对单张图片，Loss = -ln(P)，P 为输出的真实类别概率
         loss = F.cross_entropy(logits, labels.reshape([-1]))
 
         # 反向传播计算梯度，更新参数后清空梯度，避免累加到下一批

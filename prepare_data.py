@@ -58,6 +58,31 @@ def clean_data(source, destination):
     if destination.exists():
         raise FileExistsError(f"目标已存在：{destination}")
 
+    # gruop：按照文件内容分好的图片组
+    # unreadable：无法正常读取的图片路径列表
+
+    """
+    A.jpg    鼠
+    B.jpg    鼠    与 A 内容相同
+    C.jpg    牛
+    D.jpg    马    与 C 内容相同
+    E.jpg    虎
+    F.jpg    损坏
+
+    groups = [
+        [A, B],
+        [C, D],
+        [E]
+    ]
+
+    unreadable = [F]
+
+    kept = [A, E]
+    conflicts = 1
+    duplicates = 1
+
+    重复图片的保留优先级为 test > valid > train
+    """
     groups, unreadable = group_images(source)
     kept, conflicts, duplicates = select_samples(groups)
 
