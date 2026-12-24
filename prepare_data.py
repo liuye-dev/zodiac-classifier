@@ -12,6 +12,7 @@ from typing import NamedTuple
 from core.common import LABELS, SPLITS, project_path
 
 
+# 样本类
 class Sample(NamedTuple):
     split: str
     path: Path
@@ -105,6 +106,50 @@ def clean_data(source, destination):
     print(f"保留图片：{len(kept)} 张，输出目录：{destination}")
 
 
+def group_images(root):
+    """检查目录，按文件内容分组，单独记录无法解码的图片"""
+    from core.dataset import build_dataset
+    from core.preprocessing import load_rgb
+
+    # 一种特殊的字典，当访问一个不存在的键时，会自动创建一个空列表
+    # K 是图片哈希值摘要，V 是图片样本（自定义的类） List，
+    groups = defaultdict(list)
+    unreadable = []  # 路径 List
+
+    # 同类重复保留第一张，优先级为 test、valid、train
+    # 遍历顺序决定了保留优先级，因为 kept.append(group[0])
+    for split in ("test", "valid", "train"):
+        folder = root / split
+        if not folder.is_dir():
+            raise FileNotFoundError(f"缺少数据目录：{folder}")
+
+        for path in folder.iterdir():
+            if path.name.startswith(".") or not path.is_dir():
+                continue
+            if path.name not in LABELS:
+                raise ValueError(f"未知类别目录：{path}")
+
+        # 解包二元组
+        for path, label in build_dataset(root, split):
+            try:
+                data = path.read_bytes()
+                load_rgb(data)
+            except Exception:
+                unreadable.append(path)
+                continue
+
+            digest = hashlib.sha256(data).digest()
+            """
+            Sample(
+            split="train",
+            path=Path("train/tiger/001.jpg"),
+            label="tiger")
+            """
+            groups[digest].append(Sample(split, path, LABELS[label]))
+
+    return groups.values(), unreadable
+
+
 def select_samples(groups):
     """同图不同标签时整组丢弃，标签一致时只保留优先级最高的一张"""
     kept = []
@@ -119,15 +164,6 @@ def select_samples(groups):
         duplicates += len(group) - 1
 
     return kept, conflicts, duplicates
-
-
-def missing_categories(present):
-    """按集合和生肖顺序列出没有有效样本的目录"""
-    return [
-        f"{split}/{label}"
-        for split, label in product(SPLITS, LABELS)
-        if (split, label) not in present
-    ]
 
 
 def check_data(target):
@@ -155,40 +191,6 @@ def check_data(target):
         raise SystemExit("数据检查未通过，请处理上述问题后再训练")
 
 
-def group_images(root):
-    """检查目录，按文件内容分组，单独记录无法解码的图片"""
-    from core.dataset import build_dataset
-    from core.preprocessing import load_rgb
-
-    groups = defaultdict(list)
-    unreadable = []
-
-    # 同类重复保留第一张，优先级为 test、valid、train
-    for split in ("test", "valid", "train"):
-        folder = root / split
-        if not folder.is_dir():
-            raise FileNotFoundError(f"缺少数据目录：{folder}")
-
-        for path in folder.iterdir():
-            if path.name.startswith(".") or not path.is_dir():
-                continue
-            if path.name not in LABELS:
-                raise ValueError(f"未知类别目录：{path}")
-
-        for path, label in build_dataset(root, split):
-            try:
-                data = path.read_bytes()
-                load_rgb(data)
-            except Exception:
-                unreadable.append(path)
-                continue
-
-            digest = hashlib.sha256(data).digest()
-            groups[digest].append(Sample(split, path, LABELS[label]))
-
-    return groups.values(), unreadable
-
-
 def print_counts(counts):
     """按类别列出训练、验证和测试样本量，并汇总各列"""
     row = "{:<10}{:>8}{:>8}{:>8}{:>8}"
@@ -199,6 +201,15 @@ def print_counts(counts):
 
     totals = [sum(counts[split, name] for name in LABELS) for split in SPLITS]
     print(row.format("total", *totals, sum(totals)))
+
+
+def missing_categories(present):
+    """按集合和生肖顺序列出没有有效样本的目录"""
+    return [
+        f"{split}/{label}"
+        for split, label in product(SPLITS, LABELS)
+        if (split, label) not in present
+    ]
 
 
 if __name__ == "__main__":
