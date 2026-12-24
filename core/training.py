@@ -35,6 +35,7 @@ def train_one_epoch(model, loader, optimizer):
     num_samples = 0
     total_steps = len(loader)
 
+    # loader 每次提供一批图片及对应的真实标签
     for step, (images, labels) in enumerate(loader, start=1):
         # 每张图输出 12 个原始分数，交叉熵内部会处理 Softmax
         logits = model(images)
