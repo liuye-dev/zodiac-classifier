@@ -21,15 +21,15 @@ uv pip install -r requirements.txt
 
 ## 模型配置
 
-从 [网盘链接](https://pan.baidu.com/s/1qnQZQL5dPj60l7d3_RYgIQ?pwd=y969) 下载模型权重压缩包，提取码“”y969“，解压至项目根目录，确保目录结构如下：
+从 [网盘链接](https://pan.baidu.com/s/1qnQZQL5dPj60l7d3_RYgIQ?pwd=y969) 下载模型权重压缩包，提取码为 `y969`。将压缩包解压至项目根目录，确认两个权重文件位于以下位置。
 
-​```text
+```text
 outputs/
 ├── resnet50-02/
 │   └── best.pdparams
 └── vgg16-07/
     └── best.pdparams
-​```
+```
 
 配置完成后即可运行，无需重新训练模型。
 
