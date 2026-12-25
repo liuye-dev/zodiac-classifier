@@ -43,31 +43,48 @@ bash ./start-demo.sh
 
 ```text
 zodiac-classifier/
-├── prepare_data.py       # 清洗原图、检查数据集
-├── plot_results.py       # 从实验输出生成对比图
-├── train.py              # 组织训练、验证、记录指标和保存最佳权重
-├── evaluate.py           # 加载已训练模型，独立评估并导出结果
-├── start-demo.sh         # 启动网页演示
+├── README.md                    # 项目说明与运行步骤
+├── requirements.txt             # Python 依赖
+├── prepare_data.py              # 清洗原图并检查数据集
+├── train.py                     # 训练、验证并保存最优权重
+├── evaluate.py                  # 独立评估并导出逐图预测
+├── plot_results.py              # 绘制实验图表
+├── start-demo.sh                # 启动网页演示
 ├── core/
-│   ├── common.py         # 项目路径、标签、数据集划分名称和 JSON 读写
-│   ├── experiment.py     # 校验配置、创建实验目录、检查已有实验
-│   ├── dataset.py        # 图片索引、Dataset 和 DataLoader
-│   ├── preprocessing.py  # 图片读取、增强与按通道标准化
-│   ├── models.py         # 网络结构与权重加载
-│   ├── training.py       # 优化器、学习率调度器和单轮训练
-│   ├── evaluation.py     # 验证与测试共用的评估循环、指标计算与保存
-│   └── predictor.py      # 单图双模型预测与缓存
+│   ├── common.py                # 路径、类别标签与 JSON 读写
+│   ├── experiment.py            # 配置校验与实验目录管理
+│   ├── dataset.py               # 图片索引、Dataset 和 DataLoader
+│   ├── preprocessing.py         # 图片读取、增强与标准化
+│   ├── model.py                 # 网络构建与权重加载
+│   ├── training.py              # 优化器、学习率调度与单轮训练
+│   ├── evaluating.py            # 验证与测试共用的指标计算和导出
+│   └── predicting.py            # 双模型推理与模型缓存
 ├── demo/
-│   ├── __main__.py       # python -m demo 入口
-│   ├── app.py            # 网页服务、上传校验和路由
-│   ├── review.py         # 数据集抽样与图片访问
-│   ├── static/           # 网页静态资源
-│   └── examples/         # 演示图片
-├── configs/              # 基线配置与实验配置
-├── datasets/             # signs/ 原图与 signs_clean/ 清洗数据
-├── outputs/              # 各次实验的权重、训练记录与评估结果
-├── docs/figs/            # 实验图表与网页截图
-└── requirements.txt      # 项目依赖
+│   ├── __main__.py              # python -m demo 入口
+│   ├── app.py                   # 网页服务、上传校验和路由
+│   ├── review.py                # 数据集抽样与图片访问
+│   ├── static/                  # 识别页和抽查页的前端文件
+│   └── examples/                # 演示图片
+├── configs/
+│   ├── resnet50-baseline.json   # ResNet50 基线配置
+│   ├── vgg16-baseline.json      # VGG16 基线配置
+│   └── experiments/             # 6 组 ResNet50 和 9 组 VGG16 实验配置
+├── datasets/                    # 本地数据，不随仓库提供
+│   ├── signs/                   # 原始数据集
+│   └── signs_clean/             # 清洗后的数据集
+├── outputs/
+│   ├── README.md                # 实验记录说明
+│   ├── experiment-summary.csv   # 实验结果汇总
+│   ├── resnet50-02/             # 网页演示选用的 ResNet50 实验
+│   │   ├── best.pdparams        # 从网盘下载的模型权重
+│   │   └── evaluation-test/     # 测试指标与逐图预测
+│   ├── vgg16-07/                # 网页演示选用的 VGG16 实验
+│   │   ├── best.pdparams        # 从网盘下载的模型权重
+│   │   └── evaluation-test/     # 测试指标与逐图预测
+│   └── ...                      # 其余实验目录
+└── docs/
+    ├── figs/                    # 实验图表与网页截图
+    └── pre-content.xlsx         # 答辩讲稿与配图
 ```
 
 ## 数据集说明
