@@ -6,7 +6,7 @@
 
 ## 环境配置
 
-本项目使用 `uv`  进行管理，在项目根目录执行下列命令：
+本项目使用 `uv` 进行管理，在项目根目录执行下列命令：
 
 ```sh
 uv venv --python 3.12
@@ -18,6 +18,20 @@ uv pip install -r requirements.txt
 ```
 
 当前默认使用 CPU 进行训练和推理。进行 GPU 实验时，按 [飞桨安装说明](https://www.paddlepaddle.org.cn/install/quick) 配置即可。
+
+## 模型配置
+
+从 [网盘链接](https://pan.baidu.com/s/1qnQZQL5dPj60l7d3_RYgIQ?pwd=y969) 下载模型权重压缩包，提取码“”y969“，解压至项目根目录，确保目录结构如下：
+
+​```text
+outputs/
+├── resnet50-02/
+│   └── best.pdparams
+└── vgg16-07/
+    └── best.pdparams
+​```
+
+配置完成后即可运行，无需重新训练模型。
 
 ## 快速开始
 
