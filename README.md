@@ -21,7 +21,7 @@ uv pip install -r requirements.txt
 
 ## 模型配置
 
-从 [网盘链接](https://pan.baidu.com/s/1qnQZQL5dPj60l7d3_RYgIQ?pwd=y969) 下载模型权重压缩包，提取码为 `y969`。将压缩包解压至项目根目录，确认两个权重文件位于以下位置。
+从 [权重网盘链接](https://pan.baidu.com/s/1qnQZQL5dPj60l7d3_RYgIQ?pwd=y969) 下载模型权重压缩包，提取码为 `y969`。将压缩包解压至项目根目录，确认两个权重文件位于以下位置。
 
 ```text
 outputs/
@@ -91,7 +91,19 @@ zodiac-classifier/
 
 数据来自 elderyouth 在 Kaggle 发布的 [Chinese Zodiac Signs](https://www.kaggle.com/datasets/elderyouth/chinese-zodiac-signs)，共 12 类、8,507 张图片。
 
-### 第一步：清洗原始数据
+为方便复现实验，我们已将原始数据集和清洗后的数据集一并上传至 [数据集网盘链接](https://pan.baidu.com/s/1502LSORRR39G6EWr8RtUGg?pwd=6unf)，提取码为 `6unf`。
+
+下载压缩包后解压至项目根目录，确保目录结构如下：
+
+    datasets/
+    ├── signs/          # 原始数据集（8,507 张）
+    └── signs_clean/    # 清洗后的数据集（8,495 张）
+
+使用网盘提供的数据集可直接进行模型训练、评估及数据集抽查，无需重复执行数据清洗。
+
+若要重新开始，可按下方流程进行。
+
+### 第一步：清洗原始数据（可选）
 
 将下载的压缩包解压到 `datasets/signs/`，确保该目录直接包含 `train/`、`valid/` 和 `test/`。激活环境后，在项目根目录运行以下命令。
 
@@ -101,7 +113,7 @@ python -m prepare_data --clean
 
 程序剔除损坏图片和标签冲突组，同类重复文件只保留一份。清洗结果写入新目录 `datasets/signs_clean/`。如果该目录已存在，直接执行第二步。
 
-### 第二步：检查清洗结果
+### 第二步：检查清洗结果（可选）
 
 ```sh
 python -m prepare_data --check
